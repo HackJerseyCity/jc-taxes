@@ -8,3 +8,8 @@ meta:
       /src/jc_taxes/assessed.py: 39d269cea80644793a50951992b96b3cda9aee4b
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
     side_effect: false
+outs:
+- md5: 244c33114db114a03542fbec4af5504f
+  size: 151974
+  hash: md5
+  path: JerseyCity.parquet
