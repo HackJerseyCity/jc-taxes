@@ -53,7 +53,7 @@ PER_YEAR_DETAILS = {"owner"}
 ASSESSED_VIEWS = {"lot", "unit"}
 # Moved from the geometry to D1 `parcels` (lot / unit views): only the tooltip
 # and search use them. (`yr_built` stays: color-by-year-built needs it for every parcel.)
-DETAIL_PROPS = ("addr", "bldg_desc", "stories", "units", "bldg_sqft")
+DETAIL_PROPS = ("addr", "bldg_desc", "stories", "units", "proposed_units", "bldg_sqft")
 EDGE = ROOT / "edge"
 DEFAULT_SQL = D1_SQL / "parcels.sql"
 COORD_DECIMALS = 6

@@ -23,6 +23,7 @@ export type ParcelProperties = {
   paid_per_capita?: number
   stories?: number
   units?: number
+  proposed_units?: number  // a proposed (unbuilt) building's units, per MOD-IV
   yr_built?: number
   av?: number         // taxable net assessed value, latest MOD-IV (lot / unit views)
   av_x?: number       // exempt / PILOT (class 15*) net assessed value

@@ -4,7 +4,8 @@ SHAs), so `dvx status` says what's stale and `dvx run <target>` rebuilds it.
 
     HLS refresh ─ packed records ─ payments ─┬─ combined parcels ─┐
     county parcels ────────────────────────┘   legacy parcels ──┤
-    packed records, tax records, TIGER water, census ───────────┴─ taxes-{year}-{view}.geojson (×60)
+    packed records, tax records, TIGER water, census,           │
+    BHI registry, MOD-IV ───────────────────────────────────────┴─ taxes-{year}-{view}.geojson (×60)
         ├─ bundle: geom-* / values-* / ward-shapes-* (app data) + data/d1/parcels.sql
         └─ data/d1/aggregates.sql (+ portfolios.json)
     portfolios.json ─ data/d1/portfolios.sql
@@ -44,6 +45,7 @@ MODIV = f"data/modiv/treasury/{LATEST}.parquet"
 LEAVES = (COUNTY, LEGACY, ENRICHED, TIGER, PORTFOLIOS, MODIV)
 
 HLS = "data/hls/JerseyCity.parquet"
+BHI = "data/bhi/JerseyCity.parquet"
 PAYMENTS = "data/payments.parquet"
 COMBINED = "data/jc_parcels_combined.parquet"
 D1_PARCELS = "data/d1/parcels.sql"
@@ -68,6 +70,12 @@ def stages():
         deps=[],
         git_deps=code("hls", "api", "paths"),
     ))
+    # The state's registry of multiple dwellings: units per building (`jct bhi pull`; run with `-f`).
+    bhi = Artifact(BHI, Computation(
+        cmd="python -m jc_taxes.cli bhi pull",
+        deps=[],
+        git_deps=code("bhi", "paths"),
+    ))
     payments = Artifact(PAYMENTS, Computation(
         cmd="python -m jc_taxes.payments",
         deps=[hls],
@@ -82,8 +90,8 @@ def stages():
     geojson = {
         (year, view): Artifact(f"www/public/taxes-{year}-{suffix}.geojson", Computation(
             cmd=f"python -m jc_taxes.geojson_yearly -y {year} -a {view}",
-            deps=[combined, payments, enriched, hls, tiger],
-            git_deps=[*code("geojson_yearly", "hls", "census", "coastline", "building_desc", "paths"), "census"],
+            deps=[combined, payments, enriched, hls, tiger, bhi, modiv],
+            git_deps=[*code("geojson_yearly", "hls", "census", "coastline", "building_desc", "bhi", "assessed", "paths"), "census"],
         ))
         for view, suffix in VIEWS.items()
         for year in YEARS
@@ -138,7 +146,7 @@ def stages():
         ))
         for env, db in (("dev", "jct-dev"), ("prod", "jct"))
     ]
-    return [hls, payments, combined, *all_geojson, *bundle, *d1_sql, r2_br, *d1_loads]
+    return [hls, bhi, payments, combined, *all_geojson, *bundle, *d1_sql, r2_br, *d1_loads]
 
 
 @click.group()

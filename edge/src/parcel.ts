@@ -3,7 +3,7 @@ import type { Env } from './data'
 // Per-parcel details fetched on demand instead of shipped with every parcel's
 // geometry (D1 `parcels`, filled by `jct bundle`; lot / unit views):
 //   GET /api/parcel?view=<lot|unit>&id=<block-lot[-qual]>
-//     → { addr, bldg_desc, stories, units, bldg_sqft, lng, lat, owners }
+//     → { addr, bldg_desc, stories, units, proposed_units, bldg_sqft, lng, lat, owners }
 //       (`owners`: run-length by year, `[[firstYear, owner], …]`)
 //   GET /api/search?q=<address words>[&limit=]
 //     → { results: [{ id, addr, lng, lat }] }  (lot-level, FTS5 prefix match)
@@ -14,6 +14,7 @@ interface Row {
   bldg_desc: string | null
   stories: number | null
   units: number | null
+  proposed_units: number | null
   bldg_sqft: number | null
   lng: number
   lat: number
@@ -26,7 +27,7 @@ export async function handleParcel(url: URL, env: Env): Promise<Response> {
   if (!VIEWS.has(view) || !id) return json({ error: 'view (lot|unit) and id required' }, 400)
   if (!env.DB) return json({ error: 'D1 not bound' }, 503)
   const row = await env.DB
-    .prepare('SELECT addr, bldg_desc, stories, units, bldg_sqft, lng, lat, owners FROM parcels WHERE view = ? AND id = ?')
+    .prepare('SELECT addr, bldg_desc, stories, units, proposed_units, bldg_sqft, lng, lat, owners FROM parcels WHERE view = ? AND id = ?')
     .bind(view, id)
     .first<Row>()
   if (!row) return json({ view, id, owners: [] }, 404)

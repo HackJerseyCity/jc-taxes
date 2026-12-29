@@ -2512,7 +2512,7 @@ export default function MapView() {
         const isCensus = !!info.geoid || (!!info.ward && !info.block)
         const sqftActive = metricMode === 'per_sqft'
         const capitaActive = metricMode === 'per_capita'
-        const hasBuilding = !!(info.stories || info.units || info.yr_built || info.bldg_sqft)
+        const hasBuilding = !!(info.stories || info.units || info.proposed_units || info.yr_built || info.bldg_sqft)
         // Compute centroid for map links
         const activeId = selected ? selectedId : hoveredId
         const feature = activeId && data ? data.find(f => getFeatureId(f) === activeId) : null
@@ -2564,7 +2564,8 @@ export default function MapView() {
             {hasBuilding && (() => {
               const items: { text: string, highlight?: boolean }[] = [
                 info.stories ? { text: `${info.stories % 1 ? info.stories : Math.round(info.stories)} stories` } : null,
-                info.units ? { text: `${info.units} unit${info.units > 1 ? 's' : ''}` } : null,
+                info.units ? { text: `${info.units.toLocaleString()} unit${info.units > 1 ? 's' : ''}` } : null,
+                info.proposed_units ? { text: `proposed: ${info.proposed_units.toLocaleString()} unit${info.proposed_units > 1 ? 's' : ''}` } : null,
                 info.yr_built ? { text: `built ${info.yr_built}`, highlight: colorByYrBuilt } : null,
                 info.bldg_sqft ? { text: `${info.bldg_sqft.toLocaleString()} sqft (bldg)` } : null,
               ].filter((x): x is { text: string, highlight?: boolean } => x !== null)

@@ -14,6 +14,7 @@ import shapely.ops
 from pyproj import Transformer
 from utz import err
 
+from .bhi import lot_units as bhi_lot_units
 from .building_desc import parse_building_desc
 from .census import load_jc_census_blocks, load_jc_neighborhoods, load_jc_wards
 from .coastline import clip_parcel
@@ -86,9 +87,14 @@ def load_addresses(packed: Path = packed_path()) -> dict[str, str]:
 def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
     """Load building info from taxrecords_enriched.parquet.
 
-    Returns dict mapping "block-lot" → {stories, units, yr_built, bldg_sqft, bldg_desc}.
+    Returns dict mapping "block-lot" → {stories, units, proposed_units, yr_built, bldg_sqft, bldg_desc}.
     For lots with multiple records (condos), takes the base record (no qualifier)
-    or the first record with building info.
+    or the first record with building info. A base record without a unit count
+    (e.g. a condo's "COMMON AREA") takes the largest count among the lot's other
+    records (each condo record repeats its building's total). A proposed building's
+    count ("PROP.57S-367U-C") is `proposed_units`, not `units`. Units registered with
+    the state's Bureau of Housing Inspection (`jct bhi pull`) replace the description's
+    count, and mean the building exists.
     """
     path = data_dir / "taxrecords_enriched.parquet"
     if not path.exists():
@@ -99,18 +105,20 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
         "Block", "Lot", "Qual", "Building Desc", "Sq. Ft.", "Yr. Built",
     ])
     info: dict[str, dict] = {}
+    max_units: dict[str, int] = {}
     for _, row in df.iterrows():
         block = str(row["Block"]).strip()
         lot = str(row["Lot"]).strip()
         qual = str(row.get("Qual", "")).strip() if pd.notna(row.get("Qual")) else ""
         key = f"{block}-{lot}"
+        bldg_desc = row["Building Desc"] if pd.notna(row["Building Desc"]) else None
+        parsed = parse_building_desc(bldg_desc)
+        if parsed["units"] is not None and not parsed["proposed"]:
+            max_units[key] = max(max_units.get(key, 0), parsed["units"])
 
         # Prefer base record (no qualifier); skip if we already have one
         if key in info and qual:
             continue
-
-        bldg_desc = row["Building Desc"] if pd.notna(row["Building Desc"]) else None
-        parsed = parse_building_desc(bldg_desc)
 
         yr_str = row["Yr. Built"] if pd.notna(row["Yr. Built"]) else None
         yr_built = None
@@ -129,7 +137,7 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
         if parsed["stories"] is not None:
             entry["stories"] = parsed["stories"]
         if parsed["units"] is not None:
-            entry["units"] = parsed["units"]
+            entry["proposed_units" if parsed["proposed"] else "units"] = parsed["units"]
         if yr_built:
             entry["yr_built"] = yr_built
         if bldg_sqft:
@@ -139,6 +147,19 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
 
         if entry:
             info[key] = entry
+
+    for key, n in max_units.items():
+        if key in info and "units" not in info[key]:
+            info[key]["units"] = n
+
+    lots = pd.read_parquet(PARCELS_COMBINED, columns=["block", "lot"])
+    known = set(lots.block.str.strip() + "-" + lots.lot.str.strip())
+    registered, how = bhi_lot_units(known)
+    err(f"  BHI: {len(registered):,} lots; units placed {how}")
+    for key, n in registered.items():
+        entry = info.setdefault(key, {})
+        entry["units"] = n
+        entry.pop("proposed_units", None)
 
     return info
 
