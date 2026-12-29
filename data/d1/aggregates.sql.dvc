@@ -69,6 +69,6 @@ meta:
       /www/public/taxes-2026-census-blocks.geojson: 8fab8c0993a45697e9c372227015f712
       /www/public/portfolios.json: b9312ca0b984db6e2d9414b0d9dc7cf9
     git_deps:
-      /src/jc_taxes/aggregates.py: ed0bbd98d91159c33197382238774d42a2370fbf
+      /src/jc_taxes/aggregates.py: c9129b49ae628f2b8b954e01df6134607a257afd
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
