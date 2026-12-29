@@ -20,9 +20,10 @@ they aren't just its own); a latest-year map lot with no list lot and nothing
 folded in gets `off_list`.
 
 Exempt terms (`jct modiv exempt`, Rutgers' per-record MOD-IV detail) add, on
-the lot view: `statute` (the statute of the lot's largest class-15 record, e.g.
-`40A:21-5` for a 5-year abatement, `54:4-3.6` for a charity) and `pilot_end`
-(the latest in-lieu-payment end date among its class-15F records).
+the lot view: `statute` (the statute of the lot's largest record carrying one,
+e.g. `40A:20-1` for a long-term PILOT, `40A:21-5` for a 5-year abatement,
+`54:4-3.6` for a charity) and `pilot_end` (the latest in-lieu-payment end date
+among its records).
 
 File-year Y holds tax-year Y assessments: parcels whose `net_value` changed
 between files Y-1 and Y are billed (HLS) at Y's rate × file Y's value in tax
@@ -207,9 +208,10 @@ def bill_ratios(features: list[dict], billed: list[float], tolerance: float = 0.
     lots bill within 1%, and most of the rest within 5% (added assessments,
     hundreds of dollars), hence the default `tolerance`.
 
-    A feature with exempt value (`av_x`) billed (within `tolerance`) as if all
-    of it were taxable gets `billed_full` instead: e.g. a PILOT that ended but
-    whose record still carries the exempt class."""
+    `billed_full` instead marks a PILOT billed (within `tolerance`) as if it
+    were fully taxable: exempt value (`av_x`) billed at the full rate, or a
+    taxable lot whose record still runs in-lieu payments (`pilot_end`) past the
+    year (30 River Ct: class 4A, 40A:20-1 through 2029, billed in full)."""
     from statistics import median
 
     pairs = [(f, b) for f, b in zip(features, billed) if f["properties"].get("av")]
@@ -218,7 +220,8 @@ def bill_ratios(features: list[dict], billed: list[float], tolerance: float = 0.
     for f, b in zip(features, billed):
         pr = f["properties"]
         av, av_x = pr.get("av", 0), pr.get("av_x", 0)
-        if av_x and b and abs(b / ((av + av_x) * rate) - 1) <= tolerance:
+        live_pilot = pr.get("pilot_end", "") >= f"{LATEST + 1}"
+        if (av_x or live_pilot) and b and abs(b / ((av + av_x) * rate) - 1) <= tolerance:
             pr["billed_full"] = True
             stats["billed_full"] += 1
             continue
@@ -233,8 +236,8 @@ def bill_ratios(features: list[dict], billed: list[float], tolerance: float = 0.
 
 def exempt_terms(path: Path) -> dict[str, dict]:
     """Lot key → `{statute?, pilot_end?}` from `jct modiv exempt`'s records: the
-    statute of the lot's largest-valued class-15 record, and the latest end date
-    among its class-15F records."""
+    statute of the lot's largest-valued record carrying one, and the latest
+    in-lieu end date among its records."""
     import pandas as pd
 
     x = pd.read_parquet(path)
@@ -245,7 +248,7 @@ def exempt_terms(path: Path) -> dict[str, dict]:
         s = rows[rows.statute.notna()].sort_values("net_value", ascending=False).statute
         if len(s):
             e["statute"] = s.iloc[0]
-        ends = rows.end[rows.property_class.str.strip().str.upper().eq("15F")].dropna()
+        ends = rows.end.dropna()
         if len(ends):
             e["pilot_end"] = max(ends)
         if e:

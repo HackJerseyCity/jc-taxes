@@ -30,9 +30,9 @@ export type ParcelProperties = {
   av_x?: number       // exempt / PILOT (class 15*) net assessed value
   tax_lots?: string[] // latest tax-list lots this map lot carries, where the map's outlines lag a split / renumbering
   off_list?: boolean   // latest-year map lot with no tax-list lot
-  statute?: string     // statute of the lot's largest exempt (class 15) record, e.g. 40A:21-5
-  pilot_end?: string   // latest in-lieu (PILOT) payment end date, YYYY-MM-DD, among its class-15F records
-  billed_full?: boolean // has exempt value, but the latest bill covers it all at the full rate
+  statute?: string     // statute of the lot's largest record carrying one, e.g. 40A:20-1 (PILOT), 54:4-3.6 (charity)
+  pilot_end?: string   // latest in-lieu (PILOT) payment end date, YYYY-MM-DD
+  billed_full?: boolean // a PILOT (exempt value, or in-lieu payments running past the year) billed at the full rate
   bill_ratio?: number // latest year's bill ÷ (av × tax rate), where off by >5% (0: taxable, no bill under this lot number)
   bldg_sqft?: number
   bldg_desc?: string

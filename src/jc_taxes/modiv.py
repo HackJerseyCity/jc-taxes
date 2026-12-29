@@ -690,12 +690,15 @@ def exempt_path(muni_name: str) -> Path:
 
 
 def exempt_records(payload: dict) -> list[dict]:
-    """A Rutgers block payload's class-15 (exempt / PILOT) records: `key`
-    (`block-lot-qual`, as `assessed.unit_key`) plus `EXEMPT_FIELDS`; owner and
-    other fields are dropped."""
+    """A Rutgers block payload's exempt / PILOT records: class 15, or any class
+    with a `statute_number` (a PILOT can outlive its exempt class: 30 River Ct
+    is class 4A, 40A:20-1 through 2029, billed in full). `key` (`block-lot-qual`,
+    as `assessed.unit_key`) plus `EXEMPT_FIELDS`; owner and other fields are
+    dropped."""
     rows = []
     for rec in payload.values():
-        if not str(rec.get("property_class", "")).strip().upper().startswith("15"):
+        exempt_class = str(rec.get("property_class", "")).strip().upper().startswith("15")
+        if not exempt_class and not str(rec.get("statute_number") or "").strip():
             continue
         block, lot, qual = (str(rec.get(f"property_id_{c}") or "").strip() for c in ("blk", "lot", "qualifier"))
         row = {"key": f"{block}-{lot}-{qual}"}
@@ -717,21 +720,22 @@ def cmd_exempt(limit: int, muni: str, rate: str):
     The Treasury file has no statute or PILOT dates; Rutgers' per-block detail
     does (`statute_number`, `facility_name`, `initial_date` / `further_date`:
     the in-lieu payments' start / end, per the MOD-IV manual's fields 53 / 54).
-    Fetches each block holding a class-15 record in the latest Treasury file
-    and writes those records' `EXEMPT_FIELDS` to `data/modiv/exempt/{muni}.parquet`.
+    Fetches each of the muni's blocks in the latest Treasury file (a PILOT can
+    sit on a block with no class-15 record) and writes their `exempt_records` to
+    `data/modiv/exempt/{muni}.parquet`.
     """
     import pandas as pd
 
     from .assessed import LATEST_PATH, norm_part
 
     m = get_muni(muni)
-    t = pd.read_parquet(LATEST_PATH, columns=["county_district", "block", "property_class"])
-    t = t[(t.county_district == m.mun_code) & t.property_class.fillna("").str.strip().str.startswith("15")]
+    t = pd.read_parquet(LATEST_PATH, columns=["county_district", "block"])
+    t = t[t.county_district == m.mun_code]
     blocks = sorted(set(t.block.map(norm_part)), key=lambda b: [float(p) for p in b.split(".")])
     if limit:
         blocks = blocks[:limit]
     min_delay, max_delay = _parse_rate(rate)
-    err(f"[modiv] {muni}: {len(blocks)} blocks with class-15 records")
+    err(f"[modiv] {muni}: {len(blocks)} blocks")
     rows, failed = [], []
     with httpx.Client(timeout=60.0) as client:
         for i, block in enumerate(blocks, 1):
@@ -760,4 +764,4 @@ def cmd_exempt(limit: int, muni: str, rate: str):
     df = pd.DataFrame(rows).drop_duplicates().sort_values("key").reset_index(drop=True)
     df.to_parquet(out, index=False)
     with_statute = df.statute.notna().sum()
-    err(f"wrote {out}: {len(df):,} class-15 records, {with_statute:,} with a statute")
+    err(f"wrote {out}: {len(df):,} records, {with_statute:,} with a statute")
