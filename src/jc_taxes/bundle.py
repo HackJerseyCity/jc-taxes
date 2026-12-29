@@ -242,8 +242,11 @@ def bundle(cache_dir: Path | None, db: str, modiv_path: Path, local: bool, dry_r
         if view in ASSESSED_VIEWS:
             if records is None:
                 records = assessed.load(modiv_path)
-            st = assessed.annotate(view, geom["features"], records)
+            present = {f"{f['properties']['block']}-{f['properties']['lot']}" for f in per_year[assessed.LATEST]}
+            st = assessed.annotate(view, geom["features"], records, present)
             err(f"{view}: {st['matched']:,}/{st['features']:,} features matched MOD-IV ({modiv_path.name}); yr_built filled on {st['yr_filled']:,}")
+            if view == "lot":
+                err(f"{view}: {st['folded']:,} list lots folded into map lots; {st['off_list']:,} {assessed.LATEST} map lots off the list")
             y = values["years"].index(assessed.LATEST)
             billed = [
                 0 if p == INACTIVE else (p + r) / 100

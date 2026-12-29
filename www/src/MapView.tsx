@@ -2558,6 +2558,11 @@ export default function MapView() {
                 {info.addr && <div><strong>{info.addr}</strong></div>}
                 {info.streets && !info.addr && <div><strong>{info.streets}</strong></div>}
                 <div>Block{info.lot ? ': ' : ' '}{info.block}{info.lot ? `-${info.lot}` : ''}{info.qual ? `-${info.qual}` : ''}</div>
+                {Math.round(year) === YEAR_MAX && (info.tax_lots || info.off_list) && (
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    {info.tax_lots ? `${YEAR_MAX} tax list: ${info.tax_lots.join(', ')}` : `Not on the ${YEAR_MAX} tax list`}
+                  </div>
+                )}
                 {info.owner && <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{info.owner}</div>}
               </>
             )}

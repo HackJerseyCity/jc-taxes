@@ -49,7 +49,7 @@ def test_annotate_units(records):
         feat("10", "9", ""),  # no MOD-IV record
     ]
     st = annotate("unit", fs, records)
-    assert st == {"features": 5, "matched": 4, "yr_filled": 3}
+    assert st == {"features": 5, "matched": 4, "yr_filled": 3, "folded": 0, "off_list": 0}
     pr = [f["properties"] for f in fs]
     assert pr[0]["av"] == 1_000_000 and "av_x" not in pr[0] and pr[0]["yr_built"] == 2022
     assert pr[1]["av"] == 300_000 and pr[1]["yr_built"] == 1990  # existing year kept
@@ -67,6 +67,22 @@ def test_annotate_lots_sum_units(records):
     # Condo lot: taxable units summed, the 15F unit apart; no base record → earliest unit year.
     assert b == {"block": "10", "lot": "2", "av": 700_000, "av_x": 900_000, "yr_built": 2019}
     assert c == {"block": "10", "lot": "3", "av_x": 50_000}
+
+
+def test_annotate_lots_fold(records):
+    # The map lags the list: 10-1.01 (list) folds into 10-1 (its whole-numbered
+    # lot); 10-2 (list) into 10-2.01, the map's only 10-2.x lot. 10-9 is on the
+    # map in the latest year with no list lot; 10-8 isn't in the latest year.
+    fs = [feat("10", "1"), feat("10", "2.01"), feat("10", "3"), feat("10", "9"), feat("10", "8")]
+    st = annotate("lot", fs, records, present={"10-1", "10-2.01", "10-3", "10-9"})
+    assert st == {"features": 5, "matched": 3, "yr_filled": 2, "folded": 2, "off_list": 1}
+    assert [f["properties"] for f in fs] == [
+        {"block": "10", "lot": "1", "tax_lots": ["10-1.01"], "av": 1_000_000, "yr_built": 2022},
+        {"block": "10", "lot": "2.01", "tax_lots": ["10-2"], "av": 700_000, "av_x": 900_000, "yr_built": 2019},
+        {"block": "10", "lot": "3", "av_x": 50_000},
+        {"block": "10", "lot": "9", "off_list": True},
+        {"block": "10", "lot": "8"},
+    ]
 
 
 def test_bill_ratios():

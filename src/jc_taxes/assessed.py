@@ -12,6 +12,13 @@ properties from the latest Treasury MOD-IV file (`data/modiv/treasury/{year}.par
 
 A lot's values sum its MOD-IV records (all qualifiers: condo units, `HM`, …).
 
+The map's lot outlines lag the tax list: a lot split or renumbered since they
+were drawn (`11606-1` → `11606-1.01`, `11606-1.02`) is on the list but not the
+map. On the lot view, such a list lot's values fold into the latest-year map lot
+it came from (`fold`), which gets `tax_lots` (the list lots it carries, when
+they aren't just its own); a latest-year map lot with no list lot and nothing
+folded in gets `off_list`.
+
 File-year Y holds tax-year Y assessments: parcels whose `net_value` changed
 between files Y-1 and Y are billed (HLS) at Y's rate × file Y's value in tax
 year Y, not Y-1 (checked for Y = 2025, 2026). (`last_year_tax` in the same file
@@ -108,17 +115,62 @@ def tables(records) -> tuple[dict[str, dict], dict[str, dict]]:
     return units, lots
 
 
-def annotate(view: str, features: list[dict], records) -> dict:
+def whole_lot(key: str) -> str:
+    """`11606-1.01` → `11606-1`."""
+    block, lot = key.split("-", 1)
+    return f"{block}-{lot.split('.')[0]}"
+
+
+def fold(lots: dict[str, dict], present: set[str]) -> dict[str, list[str]]:
+    """Fold list lots missing from the map (`present`: latest-year map lot keys)
+    into the map lot each came from, in place: its whole-numbered lot
+    (`11606-1.01` → `11606-1`), else the map's only lot sharing that whole
+    number (`11603-47.04` → `11603-47.02`). Values add; `year` is the
+    earliest. Returns map lot → the list lots folded into it. Lots neither rule
+    places (re-platted blocks, river / "VARIOUS" records) are left out."""
+    siblings: dict[str, list[str]] = {}
+    for k in present:
+        siblings.setdefault(whole_lot(k), []).append(k)
+    carried: dict[str, list[str]] = {}
+    for k in sorted(set(lots) - present):
+        w = whole_lot(k)
+        target = w if w in present else siblings[w][0] if len(siblings.get(w, ())) == 1 else None
+        if target is None:
+            continue
+        e, t = lots.pop(k), lots.setdefault(target, {})
+        for c in ("av", "av_x"):
+            if c in e:
+                t[c] = t.get(c, 0) + e[c]
+        if "year" in e:
+            t["year"] = min(t.get("year", e["year"]), e["year"])
+        carried.setdefault(target, []).append(k)
+    return carried
+
+
+def annotate(view: str, features: list[dict], records, present: set[str] | None = None) -> dict:
     """Add `av` / `av_x` (and missing `yr_built`) to lot / unit features, in
-    place. Returns match counts."""
+    place; on the lot view with `present` (latest-year lot keys), also fold
+    unmapped list lots in (`tax_lots`) and flag map lots off the list
+    (`off_list`). Returns match counts."""
     units, lots = tables(records)
+    carried, folded = {}, 0
+    if view == "lot" and present is not None:
+        listed = set(lots)
+        carried = fold(lots, present)
+        folded = sum(len(ks) for ks in carried.values())
+        carried = {t: ([t] if t in listed else []) + ks for t, ks in carried.items()}
     table = units if view == "unit" else lots
-    stats = {"features": len(features), "matched": 0, "yr_filled": 0}
+    stats = {"features": len(features), "matched": 0, "yr_filled": 0, "folded": folded, "off_list": 0}
     for f in features:
         pr = f["properties"]
         k = f"{pr['block']}-{pr['lot']}"
         e = table.get(f"{k}-{pr.get('qual') or ''}" if view == "unit" else k)
+        if k in carried:
+            pr["tax_lots"] = carried[k]
         if e is None:
+            if view == "lot" and present is not None and k in present:
+                pr["off_list"] = True
+                stats["off_list"] += 1
             continue
         stats["matched"] += 1
         pr.update({c: e[c] for c in ("av", "av_x") if c in e})
