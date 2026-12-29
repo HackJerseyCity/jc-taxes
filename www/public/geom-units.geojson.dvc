@@ -1,29 +1,29 @@
 outs:
-- md5: 86242483fcae454681ec1f2d3ea8af88
-  size: 21951961
+- md5: 66e0a3af247d08c9514bd26b4df26df6
+  size: 21922008
   hash: md5
   path: geom-units.geojson
 meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-units.geojson: 879f91cf3d954f2bcd12fe779253b348
-      taxes-2016-units.geojson: 7451f131f261e320b5be89e6983c2487
-      taxes-2017-units.geojson: a40b82498d544b5961cb48da2ee0c984
-      taxes-2018-units.geojson: 374b392b09096eb6a4cdde572a4d2e66
-      taxes-2019-units.geojson: 2cb8a2209018ab8986d8087825d2e3b6
-      taxes-2020-units.geojson: c74965f6d35be81644b87528e586dd26
-      taxes-2021-units.geojson: 15cc56990468672de805b00df8bbc48c
-      taxes-2022-units.geojson: 4b70aeeabac465087f6fc6d4e4ea6d10
-      taxes-2023-units.geojson: 35f138da7bcaba6c5dea8b731dab5472
-      taxes-2024-units.geojson: 16c913a132a66d57b88bc4cac5de1de7
-      taxes-2025-units.geojson: 6293d6dbe05e4e5619b076364addcd57
-      taxes-2026-units.geojson: 9ad42ea6973d88972a4e7c0bffa1f9e7
+      taxes-2015-units.geojson: f236d2727c635e0cf3a3decde1d0d1cd
+      taxes-2016-units.geojson: bf203383589af443c9863e33483adf8b
+      taxes-2017-units.geojson: 1261851adfe3854ce3c706b447c542c9
+      taxes-2018-units.geojson: cf19d26e014d4fac7f8cd6d5db440820
+      taxes-2019-units.geojson: 5c8a6b7b038722033979615974bd0e23
+      taxes-2020-units.geojson: 8ab764579a70dba5bed15188d61aac16
+      taxes-2021-units.geojson: 7668214b57f3c947593691b608eaef37
+      taxes-2022-units.geojson: 114d0e342499b92ce282d72de8a5fcef
+      taxes-2023-units.geojson: 49dd02ca8b99f2ad1685f4c9a3f8b016
+      taxes-2024-units.geojson: cba7f994e22296158d57da7c22837dc1
+      taxes-2025-units.geojson: 974959daf7986580a54c62f5e522b114
+      taxes-2026-units.geojson: c1821ebae19f2390ca0a68181005d26b
       /data/modiv/treasury/2026.parquet: d62c19693490353e26f268e0ec20b2d1
       /data/modiv/exempt/JerseyCity.parquet: '3d6b227d77c9f9b534141030d77df0d9'
     git_deps:
-      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
+      /src/jc_taxes/bundle.py: e579abdfa8797352e4e4303718096beaeb0f2066
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: fcf017b0f6746446312355f254badaa7fbed1dd6
+      /src/jc_taxes/assessed.py: 99eb0986933815a43794c12fae9d5fe184eb89c0
       /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb

@@ -19,30 +19,30 @@ meta:
       /www/public/taxes-2024-blocks.geojson: 94f8fc08d6aee2d92da212c5e37e985a
       /www/public/taxes-2025-blocks.geojson: 2613bfc5ed7e0b23951477e4050e1eb3
       /www/public/taxes-2026-blocks.geojson: f910897f5a54b1f80baf5246e05c7293
-      /www/public/taxes-2015-lots.geojson: 8b7dba70aa09e35832683cbbfedb597c
-      /www/public/taxes-2016-lots.geojson: 72c70093395265d3a5d5bb9a608619c1
-      /www/public/taxes-2017-lots.geojson: 0aaf392831134a80e6659d80c9562588
-      /www/public/taxes-2018-lots.geojson: a737e2d88bf0c4c0a8d69434423b9304
-      /www/public/taxes-2019-lots.geojson: f396386aec5846d0bcadab55b48fad11
-      /www/public/taxes-2020-lots.geojson: 15373064a36fb4bedf625eb317302805
-      /www/public/taxes-2021-lots.geojson: 28d0edc27f01ed6644c3203079daeb29
-      /www/public/taxes-2022-lots.geojson: a3c70d2f6c65723c964d18fd047badf3
-      /www/public/taxes-2023-lots.geojson: e7936a8221bda562d64f30dfccdb9f2e
-      /www/public/taxes-2024-lots.geojson: a3f95637bbb6e5553d83c2fab6c4f6ac
-      /www/public/taxes-2025-lots.geojson: abc08534bdb12b23c5711e8ac4767c72
-      /www/public/taxes-2026-lots.geojson: 113255f3bffe7ee59004dc4f1c71ebff
-      /www/public/taxes-2015-units.geojson: 879f91cf3d954f2bcd12fe779253b348
-      /www/public/taxes-2016-units.geojson: 7451f131f261e320b5be89e6983c2487
-      /www/public/taxes-2017-units.geojson: a40b82498d544b5961cb48da2ee0c984
-      /www/public/taxes-2018-units.geojson: 374b392b09096eb6a4cdde572a4d2e66
-      /www/public/taxes-2019-units.geojson: 2cb8a2209018ab8986d8087825d2e3b6
-      /www/public/taxes-2020-units.geojson: c74965f6d35be81644b87528e586dd26
-      /www/public/taxes-2021-units.geojson: 15cc56990468672de805b00df8bbc48c
-      /www/public/taxes-2022-units.geojson: 4b70aeeabac465087f6fc6d4e4ea6d10
-      /www/public/taxes-2023-units.geojson: 35f138da7bcaba6c5dea8b731dab5472
-      /www/public/taxes-2024-units.geojson: 16c913a132a66d57b88bc4cac5de1de7
-      /www/public/taxes-2025-units.geojson: 6293d6dbe05e4e5619b076364addcd57
-      /www/public/taxes-2026-units.geojson: 9ad42ea6973d88972a4e7c0bffa1f9e7
+      /www/public/taxes-2015-lots.geojson: f6cc429332a7b3b8e39ad9ed673ce5bd
+      /www/public/taxes-2016-lots.geojson: e0c3800e03a31dccb4f1bd0d59b9d84e
+      /www/public/taxes-2017-lots.geojson: 2622a7a85c6534f2a96bd85d2494ed3d
+      /www/public/taxes-2018-lots.geojson: 6b7148b7c7632239d2164031716084bb
+      /www/public/taxes-2019-lots.geojson: 42b1898715da3ae0e52df88d744d4947
+      /www/public/taxes-2020-lots.geojson: d25518e8aaac1775c2b60cb615bacca4
+      /www/public/taxes-2021-lots.geojson: f3acbdb44e3f4c25b8221a2ba8db7ec3
+      /www/public/taxes-2022-lots.geojson: 0cf6fe0544251a40f3b221a7cfbed86d
+      /www/public/taxes-2023-lots.geojson: 7ae6fd050524aa611cff095af9d3a63d
+      /www/public/taxes-2024-lots.geojson: c3ca25c18f5886536b6a566eed5ae67b
+      /www/public/taxes-2025-lots.geojson: a9cdab0f4a9c1662aace7abc0ace4e36
+      /www/public/taxes-2026-lots.geojson: 8aae9f7fa1ea474c795740c5166b18f3
+      /www/public/taxes-2015-units.geojson: f236d2727c635e0cf3a3decde1d0d1cd
+      /www/public/taxes-2016-units.geojson: bf203383589af443c9863e33483adf8b
+      /www/public/taxes-2017-units.geojson: 1261851adfe3854ce3c706b447c542c9
+      /www/public/taxes-2018-units.geojson: cf19d26e014d4fac7f8cd6d5db440820
+      /www/public/taxes-2019-units.geojson: 5c8a6b7b038722033979615974bd0e23
+      /www/public/taxes-2020-units.geojson: 8ab764579a70dba5bed15188d61aac16
+      /www/public/taxes-2021-units.geojson: 7668214b57f3c947593691b608eaef37
+      /www/public/taxes-2022-units.geojson: 114d0e342499b92ce282d72de8a5fcef
+      /www/public/taxes-2023-units.geojson: 49dd02ca8b99f2ad1685f4c9a3f8b016
+      /www/public/taxes-2024-units.geojson: cba7f994e22296158d57da7c22837dc1
+      /www/public/taxes-2025-units.geojson: 974959daf7986580a54c62f5e522b114
+      /www/public/taxes-2026-units.geojson: c1821ebae19f2390ca0a68181005d26b
       /www/public/taxes-2015-wards.geojson: 87b78390c06c90ce981b7e47f0a35280
       /www/public/taxes-2016-wards.geojson: cfaca8c52c45037f2e988ff979b76a12
       /www/public/taxes-2017-wards.geojson: 55d4dcbe20f145284734b39daa2e03e1

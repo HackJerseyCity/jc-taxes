@@ -7,21 +7,21 @@ meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-lots.geojson: 8b7dba70aa09e35832683cbbfedb597c
-      taxes-2016-lots.geojson: 72c70093395265d3a5d5bb9a608619c1
-      taxes-2017-lots.geojson: 0aaf392831134a80e6659d80c9562588
-      taxes-2018-lots.geojson: a737e2d88bf0c4c0a8d69434423b9304
-      taxes-2019-lots.geojson: f396386aec5846d0bcadab55b48fad11
-      taxes-2020-lots.geojson: 15373064a36fb4bedf625eb317302805
-      taxes-2021-lots.geojson: 28d0edc27f01ed6644c3203079daeb29
-      taxes-2022-lots.geojson: a3c70d2f6c65723c964d18fd047badf3
-      taxes-2023-lots.geojson: e7936a8221bda562d64f30dfccdb9f2e
-      taxes-2024-lots.geojson: a3f95637bbb6e5553d83c2fab6c4f6ac
-      taxes-2025-lots.geojson: abc08534bdb12b23c5711e8ac4767c72
-      taxes-2026-lots.geojson: 113255f3bffe7ee59004dc4f1c71ebff
+      taxes-2015-lots.geojson: f6cc429332a7b3b8e39ad9ed673ce5bd
+      taxes-2016-lots.geojson: e0c3800e03a31dccb4f1bd0d59b9d84e
+      taxes-2017-lots.geojson: 2622a7a85c6534f2a96bd85d2494ed3d
+      taxes-2018-lots.geojson: 6b7148b7c7632239d2164031716084bb
+      taxes-2019-lots.geojson: 42b1898715da3ae0e52df88d744d4947
+      taxes-2020-lots.geojson: d25518e8aaac1775c2b60cb615bacca4
+      taxes-2021-lots.geojson: f3acbdb44e3f4c25b8221a2ba8db7ec3
+      taxes-2022-lots.geojson: 0cf6fe0544251a40f3b221a7cfbed86d
+      taxes-2023-lots.geojson: 7ae6fd050524aa611cff095af9d3a63d
+      taxes-2024-lots.geojson: c3ca25c18f5886536b6a566eed5ae67b
+      taxes-2025-lots.geojson: a9cdab0f4a9c1662aace7abc0ace4e36
+      taxes-2026-lots.geojson: 8aae9f7fa1ea474c795740c5166b18f3
     git_deps:
-      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
+      /src/jc_taxes/bundle.py: e579abdfa8797352e4e4303718096beaeb0f2066
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: fcf017b0f6746446312355f254badaa7fbed1dd6
+      /src/jc_taxes/assessed.py: 99eb0986933815a43794c12fae9d5fe184eb89c0
       /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb

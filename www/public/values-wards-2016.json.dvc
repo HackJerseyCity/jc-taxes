@@ -20,8 +20,8 @@ meta:
       taxes-2025-wards.geojson: ff4fd4b8fe27d95b6baeb88f60589f86
       taxes-2026-wards.geojson: 2755186e72d32c2d51f5100aab646769
     git_deps:
-      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
+      /src/jc_taxes/bundle.py: e579abdfa8797352e4e4303718096beaeb0f2066
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: fcf017b0f6746446312355f254badaa7fbed1dd6
+      /src/jc_taxes/assessed.py: 99eb0986933815a43794c12fae9d5fe184eb89c0
       /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb
