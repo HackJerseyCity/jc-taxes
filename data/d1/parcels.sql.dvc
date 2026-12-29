@@ -32,7 +32,8 @@ meta:
       /www/public/taxes-2025-units.geojson: 203b57f43b8e65ee9ae60bb0ff18ee0f
       /www/public/taxes-2026-units.geojson: 162cbe56c61cc6b40e5f7d4fc67204df
     git_deps:
-      /src/jc_taxes/bundle.py: d794480213a9d3f69c69fbb44dfe38a247356dcd
+      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
-      /src/jc_taxes/assessed.py: 2cb11dadd6bddf16fd7d00ca98cf4492b24a3cba
+      /src/jc_taxes/assessed.py: 539fc1f8b129c7d29c8ba1fbee25c392c428b467
+      /src/jc_taxes/modiv.py: 0b5102b0eda20d225c2ce7f51774fe0a509d254c

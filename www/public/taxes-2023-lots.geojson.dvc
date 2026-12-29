@@ -23,4 +23,4 @@ meta:
       /census: 4ec46076ca43c4b24296079772fe6d4ec6135245
       /src/jc_taxes/hls.py: 46f69f3ccb817ecdfc4901fc5fef196440780a7d
       /src/jc_taxes/bhi.py: 0a58a610c04bd1bb6818bb2188b8c3ed9ca61df8
-      /src/jc_taxes/assessed.py: 2cb11dadd6bddf16fd7d00ca98cf4492b24a3cba
+      /src/jc_taxes/assessed.py: 539fc1f8b129c7d29c8ba1fbee25c392c428b467
