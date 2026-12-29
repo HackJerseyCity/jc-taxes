@@ -34,12 +34,7 @@ from pathlib import Path
 import click
 from utz import err
 
-from .paths import DATA
-
-JC = "0906"
-TREASURY = DATA / "modiv" / "treasury"
-LATEST = 2026
-LATEST_PATH = TREASURY / f"{LATEST}.parquet"
+from .paths import MODIV_JC as JC, MODIV_LATEST as LATEST, MODIV_LATEST_PATH as LATEST_PATH, MODIV_TREASURY as TREASURY
 MIN_YEAR = 1700
 
 

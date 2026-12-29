@@ -30,9 +30,8 @@ import click
 from utz import err
 
 from .aggregates import YEARS
-from .assessed import LATEST
 from .bundle import ASSESSED_VIEWS, SMALL_VIEWS, VIEWS
-from .paths import ROOT
+from .paths import MODIV_LATEST as LATEST, ROOT
 
 PKG = "src/jc_taxes"
 
@@ -101,7 +100,7 @@ def stages():
         (year, view): Artifact(f"www/public/taxes-{year}-{suffix}.geojson", Computation(
             cmd=f"python -m jc_taxes.geojson_yearly -y {year} -a {view}",
             deps=[combined, payments, enriched, hls, tiger, bhi, modiv],
-            git_deps=[*code("geojson_yearly", "hls", "census", "coastline", "building_desc", "bhi", "assessed", "paths"), "census"],
+            git_deps=[*code("geojson_yearly", "hls", "census", "coastline", "building_desc", "bhi", "paths"), "census"],
         ))
         for view, suffix in VIEWS.items()
         for year in YEARS

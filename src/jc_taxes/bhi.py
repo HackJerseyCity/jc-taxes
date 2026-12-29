@@ -183,12 +183,12 @@ def lot_units(known: set[str], muni: str = "JerseyCity") -> tuple[dict[str, int]
     `old_property_id`, then by its address against MOD-IV property locations (a
     unique base lot only). Buildings none of these place are counted, not guessed.
     """
-    from .assessed import JC, LATEST_PATH
+    from .paths import MODIV_JC, MODIV_LATEST_PATH
 
     b = pd.read_parquet(bhi_path(muni))
     b = b[b.status.eq("Active") & b.units.gt(0)]
-    m = pd.read_parquet(LATEST_PATH, columns=["county_district", "block", "lot", "qualifier", "old_property_id", "property_location"])
-    m = m[m.county_district == JC]
+    m = pd.read_parquet(MODIV_LATEST_PATH, columns=["county_district", "block", "lot", "qualifier", "old_property_id", "property_location"])
+    m = m[m.county_district == MODIV_JC]
     m_key = m.block.map(norm_block) + "-" + m.lot.str.replace(r"\s+", ".", regex=True).map(norm_lot)
     old = m.old_property_id.fillna("").str.split()
     old_key = [f"{norm_block(t[0])}-{norm_lot(t[1])}" if len(t) > 1 else None for t in old]
