@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterator, Optional, Union
 
 import httpx
-from tenacity import retry, stop_after_attempt, wait_exponential
+from tenacity import RetryError, retry, stop_after_attempt, wait_exponential
 
 from .models import AccountInquiry, AccountResponse
 from .paths import cache_dir as muni_cache_dir, get_muni
@@ -168,6 +168,16 @@ class HLSClient:
             self._save_cache(account, data)
 
         return AccountResponse.model_validate(data)
+
+    def fetch_raw(self, account: int | str) -> Optional[dict]:
+        """An account's `GetAccountDetails` JSON as returned (no cache), or None if HLS
+        rejects the account or keeps failing after retries."""
+        url = f"{self.base_url}/GetAccountDetails?accountNumber={account}&interestThruDate={self._format_date()}"
+        try:
+            data = self._get(url)
+        except (httpx.HTTPError, RetryError):
+            return None
+        return data if data.get("validAccountNumber", False) else None
 
     def search_accounts(
         self,
