@@ -1,6 +1,6 @@
 outs:
-- md5: bafd3d36faca4255499b2d70d4b0f1d7
-  size: 24783859
+- md5: 4a46110f522d2a453cbe46e8c61c9d41
+  size: 24814122
   hash: md5
   path: taxes-2017-lots.geojson
 meta:

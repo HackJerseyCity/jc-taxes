@@ -1,6 +1,6 @@
 outs:
-- md5: c5d972533ec2851794cd7312b54cf783
-  size: 24784086
+- md5: bd9a6499a6145337dfb203d609ff9870
+  size: 24814410
   hash: md5
   path: taxes-2020-lots.geojson
 meta:
