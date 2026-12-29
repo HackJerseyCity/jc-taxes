@@ -1,6 +1,6 @@
 outs:
-- md5: eb99fa1f02b36df66ba947af0d5d481b
-  size: 3028492
+- md5: b94537d1757257754fe492837023670b
+  size: 3029735
   hash: md5
   path: taxes-2022-blocks.geojson
 meta:
@@ -15,7 +15,7 @@ meta:
       /data/bhi/JerseyCity.parquet: 1bfc28c72a8d5f6181f6424485849ea5
       /data/modiv/treasury/2026.parquet: d62c19693490353e26f268e0ec20b2d1
     git_deps:
-      /src/jc_taxes/geojson_yearly.py: 0cc5219b1f114154bd8a0cefd4cabf87f9389006
+      /src/jc_taxes/geojson_yearly.py: 7aa9bc25db4a0f07cf2cf66637749650aadb60cb
       /src/jc_taxes/census.py: b51ccc72946879c06eb83aaff221a566e2a052a8
       /src/jc_taxes/coastline.py: 52323f726d335eca36b1898356bbffb9f1de9a9c
       /src/jc_taxes/building_desc.py: 530ef4867a20492eff5c3f929f45805e5d18b710
