@@ -24,6 +24,8 @@ STORIES_RE = re.compile(r"^(\d+\.?\d*)S")
 UNITS_RE = re.compile(r"^(\d+)U")
 PARKING_RE = re.compile(r"(\d+)P$")
 GARAGES_RE = re.compile(r"^G(\d*)$")
+# A proposed building, not yet built when assessed: "PROP.57S-367U-C", "PR.60S-C-802U-P"
+PROPOSED_RE = re.compile(r"^PR(OP)?\.")
 # Units anywhere in the description, for counts the token loop misses: after a prefix in the same token
 # ("D594U", "1C5U", "F6U", "B&F20U"), after a word and a period ("MISC.330U"), with a dash or an "H" between
 # the number and the U ("4S-B-D-4-U-H", "3&4S-FC-10H-U"). A digit or a digit-and-period before the number
@@ -45,7 +47,8 @@ def parse_building_desc(desc: str | None) -> dict:
     """Parse encoded building description into structured fields.
 
     Returns dict with keys: stories, units, construction, basement,
-    heated, garages, parking, category. Missing fields → None.
+    heated, garages, parking, category, proposed. Missing fields → None
+    (`proposed` is always a bool).
     """
     result = {
         "stories": None,
@@ -56,12 +59,14 @@ def parse_building_desc(desc: str | None) -> dict:
         "garages": None,
         "parking": None,
         "category": None,
+        "proposed": False,
     }
 
     if not desc or not desc.strip():
         return result
 
     desc = desc.strip().upper()
+    result["proposed"] = PROPOSED_RE.match(desc) is not None
 
     # Check special categories first
     for pattern, cat in SPECIAL_CATEGORIES.items():

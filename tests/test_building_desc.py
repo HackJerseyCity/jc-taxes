@@ -45,3 +45,16 @@ def test_fallback_changes_only_units():
 
 def test_fallback_does_not_split_numbers():
     assert parse_building_desc("1S-X1.5U")["units"] is None
+
+
+@pytest.mark.parametrize("desc, proposed, units", [
+    ("PROP.57S-367U-C", True, 367),
+    ("PR.60S-C-802U-P", True, 802),
+    ("PROP.1S-IN-W-P", True, None),
+    ("2S-F-D-2U-H", False, 2),
+    ("PRIVATE GARAGE", False, None),
+    ("COMMON AREA", False, None),
+])
+def test_proposed(desc, proposed, units):
+    r = parse_building_desc(desc)
+    assert (r["proposed"], r["units"]) == (proposed, units)
