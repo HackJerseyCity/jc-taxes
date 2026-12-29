@@ -5,9 +5,8 @@ outs:
   path: JerseyCity.parquet
 meta:
   computation:
-    cmd: python -m jc_taxes.cli hls pack
-    deps:
-      /data/cache: eaad0c9753e4e8ff540cef1c6a75aad2
+    cmd: python -m jc_taxes.cli hls refresh -j 4
     git_deps:
-      /src/jc_taxes/hls.py: 3e1d1b125e4077999b1a51e95426404840f03d0a
+      /src/jc_taxes/hls.py: 46f69f3ccb817ecdfc4901fc5fef196440780a7d
       /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/api.py: adebd49ba49133b923389fc7cc03c2c3d48c7af7

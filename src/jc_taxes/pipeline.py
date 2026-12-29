@@ -2,7 +2,7 @@
 data it was built from (`deps`, md5s) and the code (`git_deps`, blob / tree
 SHAs), so `dvx status` says what's stale and `dvx run <target>` rebuilds it.
 
-    HLS cache ─ packed records ─ payments ─┬─ combined parcels ─┐
+    HLS refresh ─ packed records ─ payments ─┬─ combined parcels ─┐
     county parcels ────────────────────────┘   legacy parcels ──┤
     packed records, tax records, TIGER water, census ───────────┴─ taxes-{year}-{view}.geojson (×60)
         ├─ bundle: geom-* / values-* / ward-shapes-* (app data) + data/d1/parcels.sql
@@ -10,9 +10,10 @@ SHAs), so `dvx status` says what's stale and `dvx run <target>` rebuilds it.
     portfolios.json ─ data/d1/portfolios.sql
     side effects: R2 `br/<md5>` copies (deploy/r2-br), D1 loads (deploy/{dev,prod}/d1)
 
-External inputs (the HLS cache, county parcel layer, tax-record snapshots, TIGER
-water) are plain DVX-tracked leaves; their refresh commands are in
-`specs/dvx-pipeline.md`.
+External inputs (county parcel layer, tax-record snapshots, TIGER water, MOD-IV)
+are plain DVX-tracked leaves; their refresh commands are in
+`specs/dvx-pipeline.md`. The packed HLS records are a fetch stage: `jct hls
+refresh` re-pulls every account (forced, in Batch).
 
 `jct pipeline write` (re)writes every stage's `.dvc` provenance. Outputs'
 recorded hashes are kept; only `meta.computation` changes.
@@ -32,7 +33,6 @@ from .paths import ROOT
 PKG = "src/jc_taxes"
 
 # External / manually-refreshed inputs (tracked, no computation).
-CACHE = "data/cache"
 COUNTY = "data/parcels/Hudson_County_Parcels_April_2026.geojson"
 LEGACY = "data/parcels/legacy_combined.parquet"
 ENRICHED = "data/taxrecords_enriched.parquet"
@@ -41,7 +41,7 @@ PORTFOLIOS = "www/public/portfolios.json"
 # Latest Treasury MOD-IV (`jct modiv pull-treasury -y Y` + `jct modiv parse`):
 # lot / unit assessed values in the bundle.
 MODIV = f"data/modiv/treasury/{LATEST}.parquet"
-LEAVES = (CACHE, COUNTY, LEGACY, ENRICHED, TIGER, PORTFOLIOS, MODIV)
+LEAVES = (COUNTY, LEGACY, ENRICHED, TIGER, PORTFOLIOS, MODIV)
 
 HLS = "data/hls/JerseyCity.parquet"
 PAYMENTS = "data/payments.parquet"
@@ -61,12 +61,12 @@ def stages():
     def code(*mods: str) -> list[str]:
         return [f"{PKG}/{m}.py" for m in mods]
 
-    cache, county, legacy, enriched, tiger, portfolios, modiv = map(leaf, LEAVES)
-    # One object instead of ~70k per-account files, in a fixed order.
+    county, legacy, enriched, tiger, portfolios, modiv = map(leaf, LEAVES)
+    # A fetch: re-pulls every packed account from HLS (no data deps; run with `-f`).
     hls = Artifact(HLS, Computation(
-        cmd="python -m jc_taxes.cli hls pack",
-        deps=[cache],
-        git_deps=code("hls", "paths"),
+        cmd="python -m jc_taxes.cli hls refresh -j 4",
+        deps=[],
+        git_deps=code("hls", "api", "paths"),
     ))
     payments = Artifact(PAYMENTS, Computation(
         cmd="python -m jc_taxes.payments",

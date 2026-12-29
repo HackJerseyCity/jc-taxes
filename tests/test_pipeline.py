@@ -29,7 +29,7 @@ def test_stages():
     # 12 years × 5 views of GeoJSON; bundle: 5 geom + 12 × (3 binary views
     # + 2 small views + ward shapes) + parcels SQL.
     assert Counter(a.computation.cmd.split(" -y ")[0] for a in arts) == {
-        "python -m jc_taxes.cli hls pack": 1,
+        "python -m jc_taxes.cli hls refresh -j 4": 1,
         "python -m jc_taxes.payments": 1,
         "python -m jc_taxes.cli parcels combine -c parcels/Hudson_County_Parcels_April_2026.geojson": 1,
         "python -m jc_taxes.geojson_yearly": 60,
