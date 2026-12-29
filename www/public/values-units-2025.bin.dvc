@@ -23,5 +23,5 @@ meta:
       /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: 96344831cd55b8ba859ab68077dbb881fa534269
-      /src/jc_taxes/modiv.py: 0b5102b0eda20d225c2ce7f51774fe0a509d254c
+      /src/jc_taxes/assessed.py: 39d269cea80644793a50951992b96b3cda9aee4b
+      /src/jc_taxes/modiv.py: c4e3bcf302c452481bbf16dae7641c3a39bb8092
