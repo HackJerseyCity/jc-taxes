@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from jc_taxes.assessed import annotate, is_taxable, load, norm_part, unit_key
+from jc_taxes.assessed import annotate, bill_ratios, is_taxable, load, norm_part, unit_key
 
 
 def test_norm_part():
@@ -67,3 +67,12 @@ def test_annotate_lots_sum_units(records):
     # Condo lot: taxable units summed, the 15F unit apart; no base record → earliest unit year.
     assert b == {"block": "10", "lot": "2", "av": 700_000, "av_x": 900_000, "yr_built": 2019}
     assert c == {"block": "10", "lot": "3", "av_x": 50_000}
+
+
+def test_bill_ratios():
+    # Rate = median bill / av over billed taxable features = 0.02.
+    av = [100_000, 200_000, 300_000, 100_000, 50_000, None]
+    billed = [2_000.0, 4_000.0, 6_010.0, 500.0, 0.0, 900.0]
+    features = [{"properties": {"av": a} if a else {}} for a in av]
+    assert bill_ratios(features, billed) == {"rate": 0.02, "taxable": 5, "off": 1, "unbilled": 1}
+    assert [f["properties"].get("bill_ratio") for f in features] == [None, None, None, 0.25, 0.0, None]

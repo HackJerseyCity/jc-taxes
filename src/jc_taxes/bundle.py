@@ -244,6 +244,13 @@ def bundle(cache_dir: Path | None, db: str, modiv_path: Path, local: bool, dry_r
                 records = assessed.load(modiv_path)
             st = assessed.annotate(view, geom["features"], records)
             err(f"{view}: {st['matched']:,}/{st['features']:,} features matched MOD-IV ({modiv_path.name}); yr_built filled on {st['yr_filled']:,}")
+            y = values["years"].index(assessed.LATEST)
+            billed = [
+                0 if p == INACTIVE else (p + r) / 100
+                for p, r in zip(values["paid"][y], values["billed_minus_paid"][y])
+            ]
+            st = assessed.bill_ratios(geom["features"], billed)
+            err(f"{view}: {assessed.LATEST} rate {st['rate']:.5f}; of {st['taxable']:,} taxable, {st['off']:,} billed off value × rate, {st['unbilled']:,} unbilled")
         dump = lambda o: (json.dumps(o, separators=(",", ":")) + "\n").encode()
         outputs = [(f"geom-{suffix}.geojson", dump(geom))]
         if view in SMALL_VIEWS:

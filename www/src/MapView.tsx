@@ -2600,6 +2600,23 @@ export default function MapView() {
                 Paid ({year}): ${info.paid.toLocaleString()}
               </div>
             )}
+            {Math.round(year) === YEAR_MAX && info.bill_ratio !== undefined && info.av ? (
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                <Tooltip content={<>
+                  A bill normally equals taxable assessed value × the city's tax rate.
+                  Abatements phasing in, added or omitted assessments, and part-year
+                  bills are the usual exceptions; PILOT payments aren't included in
+                  the assessed value they're compared to. A lot renumbered after its
+                  tax account was opened is billed under its old number.
+                </>}>
+                  <span style={{ borderBottom: '1px dotted var(--text-secondary)', cursor: 'help' }}>
+                    {info.bill_ratio === 0
+                      ? `No ${YEAR_MAX} bill under this lot number ($${info.av.toLocaleString()} taxable value)`
+                      : `${YEAR_MAX} bill: ${Math.round(info.bill_ratio * 100)}% of taxable value × rate`}
+                  </span>
+                </Tooltip>
+              </div>
+            ) : null}
             {info.unit_sqft && info.paid ? (<>
               <div style={{ color: sqftActive ? 'var(--text-accent)' : undefined }}>
                 ${(info.paid / info.unit_sqft).toFixed(2)}/sqft

@@ -27,6 +27,7 @@ export type ParcelProperties = {
   yr_built?: number
   av?: number         // taxable net assessed value, latest MOD-IV (lot / unit views)
   av_x?: number       // exempt / PILOT (class 15*) net assessed value
+  bill_ratio?: number // latest year's bill ÷ (av × tax rate), where off by >5% (0: taxable, no bill under this lot number)
   bldg_sqft?: number
   bldg_desc?: string
   lots?: Geometry      // tax-lot fragments geometry (ward geometry toggle)

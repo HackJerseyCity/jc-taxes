@@ -130,6 +130,32 @@ def annotate(view: str, features: list[dict], records) -> dict:
     return stats
 
 
+def bill_ratios(features: list[dict], billed: list[float], tolerance: float = 0.05) -> dict:
+    """Set `bill_ratio` on features whose latest-year bill (`billed`, dollars, in
+    `features` order) isn't taxable value × the tax rate (within `tolerance`), in
+    place: bill / (`av` × rate), 3 decimals; 0 for a taxable feature with no bill.
+    `av` is the same year's (`LATEST`), so only that year's bills compare. The rate
+    is the median bill / `av` over features with both (it's uniform citywide;
+    abatements phasing in, added / omitted assessments and part-year bills are the
+    exceptions; a lot renumbered since its HLS account was opened is billed under
+    its old number, so shows as unbilled). Returns the rate and counts.
+
+    For 2026 the derived rate is 2.657% (JC's published rate); 93% of taxable
+    lots bill within 1%, and most of the rest within 5% (added assessments,
+    hundreds of dollars), hence the default `tolerance`."""
+    from statistics import median
+
+    pairs = [(f, b) for f, b in zip(features, billed) if f["properties"].get("av")]
+    rate = median(b / f["properties"]["av"] for f, b in pairs if b > 0)
+    stats = {"rate": rate, "taxable": len(pairs), "off": 0, "unbilled": 0}
+    for f, b in pairs:
+        ratio = b / (f["properties"]["av"] * rate)
+        if abs(ratio - 1) > tolerance:
+            f["properties"]["bill_ratio"] = round(ratio, 3)
+            stats["off" if b else "unbilled"] += 1
+    return stats
+
+
 @click.group()
 def assessed():
     """MOD-IV assessed values on the map's lots / units."""
