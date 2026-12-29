@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test'
+import { test, expect, devices, type CDPSession, type Page } from '@playwright/test'
 import { readFileSync, existsSync, readdirSync } from 'fs'
 import { join, dirname } from 'path'
 import { fileURLToPath } from 'url'
@@ -577,6 +577,145 @@ test.describe('Settings panel', () => {
     } else {
       await expect(taxYearLabel).not.toBeVisible()
     }
+  })
+})
+
+test.describe('Color gradient', () => {
+  /** The editor's stops, `[value, hex]`, from its handles' slider attributes */
+  const stopsOf = (page: Page) => page.locator('.tk-gr-handle').evaluateAll(hs =>
+    hs.map(h => [Number(h.getAttribute('aria-valuenow')), h.getAttribute('aria-label')!.split(', ')[1]]))
+  const cOf = (page: Page) => new URL(page.url()).searchParams.get('c')
+  const DEFAULT_STOPS = [[0, '#606060'], [3.8, '#ff0000'], [9.9, '#ffd91a'], [92.6, '#00ff00']]
+  const LINK_STOPS = [[0, '#606060'], [3.8, '#ff0000'], [9.9, '#ffd91a'], [50, '#00ff00']]
+
+  // Links from before tk-gradient: `value hex …`, the older `value:hex,…`, and either after `l` (made in the light theme)
+  for (const c of [
+    '0+606060+3.8+ff0000+9.9+ffd91a+50+00ff00',
+    '0:606060,3.8:ff0000,9.9:ffd91a,50:00ff00',
+    'l0+606060+3.8+ff0000+9.9+ffd91a+50+00ff00',
+  ]) {
+    test(`?c=${c} reads as its stops`, async ({ page }) => {
+      await mockGeoJSON(page)
+      await page.goto(`/?c=${c}`)
+      await waitForLoad(page)
+      expect(await stopsOf(page)).toEqual(LINK_STOPS)
+    })
+  }
+
+  // The map's shortcuts (use-kbd) listen on `window`, and pan on the arrows: a key a handle uses mustn't get there.
+  test("an arrow key moves a stop and writes `c`, and doesn't reach the map's shortcuts", async ({ page }) => {
+    await mockGeoJSON(page)
+    await page.goto('/')
+    await waitForLoad(page)
+    expect(await stopsOf(page)).toEqual(DEFAULT_STOPS)
+    expect(cOf(page)).toBeNull()
+    await page.evaluate(() => {
+      const w = window as unknown as { keys: string[] }
+      w.keys = []
+      addEventListener('keydown', e => w.keys.push(e.key))
+    })
+    const keys = () => page.evaluate(() => (window as unknown as { keys: string[] }).keys)
+    await page.locator('.tk-gr-handle').nth(3).focus()
+    await page.keyboard.press('ArrowLeft')
+    await expect.poll(() => cOf(page)).toBe('0 606060 3.8 ff0000 9.9 ffd91a 87.4 00ff00')
+    expect(await keys()).toEqual([])
+    // Off the handle, the same key reaches them
+    await page.locator('.tk-gr-handle').nth(3).blur()
+    await page.keyboard.press('ArrowLeft')
+    expect(await keys()).toEqual(['ArrowLeft'])
+  })
+
+  test("↺ clears `c` and the theme's saved ramp", async ({ page }) => {
+    await mockGeoJSON(page)
+    await page.addInitScript(() => localStorage.setItem('jc-taxes-stops-dark', '0 606060 50 00ff00'))
+    await page.goto('/?c=0+606060+3.8+ff0000+9.9+ffd91a+50+00ff00')
+    await waitForLoad(page)
+    const reset = page.getByRole('button', { name: 'Reset', exact: true })
+    await reset.click()
+    await expect.poll(() => cOf(page)).toBeNull()
+    expect(await stopsOf(page)).toEqual(DEFAULT_STOPS)
+    expect(await page.evaluate(() => localStorage.getItem('jc-taxes-stops-dark'))).toBeNull()
+    await expect(reset).toHaveCount(0)
+  })
+
+  test('a preset goes in `c` by name, reversed with `_r`; a space goes first', async ({ page }) => {
+    await mockGeoJSON(page)
+    await page.goto('/')
+    await waitForLoad(page)
+    await page.getByRole('combobox', { name: 'Mix in' }).selectOption('oklab')
+    await expect.poll(() => cOf(page)).toBe('oklab 0 606060 3.8 ff0000 9.9 ffd91a 92.6 00ff00')
+    await page.getByRole('combobox', { name: 'Preset' }).selectOption('viridis')
+    await expect.poll(() => cOf(page)).toBe('viridis')
+    await page.getByRole('button', { name: 'Reverse', exact: true }).click()
+    await expect.poll(() => cOf(page)).toBe('viridis_r')
+  })
+
+  test('in the light theme, `c` starts with `l`', async ({ page }) => {
+    await mockGeoJSON(page)
+    await page.addInitScript(() => localStorage.setItem('jc-taxes-theme', 'light'))
+    await page.goto('/')
+    await waitForLoad(page)
+    expect(await stopsOf(page)).toEqual([[0, '#ffffff'], [3.8, '#ff4747'], [9.9, '#e6be00'], [92.6, '#00d600']])
+    await page.getByRole('combobox', { name: 'Preset' }).selectOption('viridis')
+    await expect.poll(() => cOf(page)).toBe('lviridis')
+  })
+})
+
+test.describe('Color gradient by touch (Pixel 7)', () => {
+  const { viewport, userAgent, deviceScaleFactor, isMobile, hasTouch } = devices['Pixel 7']
+  test.use({ viewport, userAgent, deviceScaleFactor, isMobile, hasTouch })
+
+  const valuesOf = (page: Page) => page.locator('.tk-gr-handle').evaluateAll(hs => hs.map(h => Number(h.getAttribute('aria-valuenow'))))
+  const cOf = (page: Page) => new URL(page.url()).searchParams.get('c')
+
+  /** The map with its settings open (they start closed on a phone), and a CDP session to touch with */
+  async function open(page: Page): Promise<CDPSession> {
+    await mockGeoJSON(page)
+    await page.goto('/')
+    await waitForLoad(page)
+    await page.getByRole('button', { name: 'Settings', exact: true }).click()
+    await page.locator('.tk-gr-bar').waitFor()
+    return page.context().newCDPSession(page)
+  }
+  /** A finger from `[x, y]`, moved by `[dx, dy]` in `n` steps, then lifted. Each step that moves a stop recolors
+   *  the map, which takes seconds in headless Chrome's software GL at the phone's pixel ratio: keep `n` small. */
+  async function swipe(cdp: CDPSession, [x, y]: [number, number], [dx, dy]: [number, number], n = 3) {
+    const touch = (type: string, points: { x: number, y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points })
+    await touch('touchStart', [{ x, y }])
+    for (let i = 1; i <= n; i++) await touch('touchMove', [{ x: x + dx * i / n, y: y + dy * i / n }])
+    await touch('touchEnd', [])
+  }
+  const center = async (page: Page, selector: string, nth = 0): Promise<[number, number]> => {
+    const b = (await page.locator(selector).nth(nth).boundingBox())!
+    return [b.x + b.width / 2, b.y + b.height / 2]
+  }
+
+  test('a handle drags', async ({ page }) => {
+    const cdp = await open(page)
+    expect(await valuesOf(page)).toEqual([0, 3.8, 9.9, 92.6])
+    await swipe(cdp, await center(page, '.tk-gr-handle', 1), [40, 0])
+    await expect.poll(() => cOf(page)).not.toBeNull()
+    const [lo, moved, ...rest] = await valuesOf(page)
+    expect([lo, rest]).toEqual([0, [9.9, 92.6]])
+    expect(moved).toBeGreaterThan(3.8)
+  })
+
+  test('a tap on the bar adds a stop', async ({ page }) => {
+    await open(page)
+    const b = (await page.locator('.tk-gr-bar').boundingBox())!
+    await page.touchscreen.tap(b.x + b.width * 0.9, b.y + b.height / 2)
+    await expect.poll(async () => (await valuesOf(page)).length).toBe(5)
+    expect(cOf(page)).not.toBeNull()
+  })
+
+  // The bar leaves vertical swipes to the page (`touch-action: pan-y`). The settings panel doesn't scroll (it has no
+  // max height), so here that means only that the swipe neither moves nor adds a stop.
+  test('a vertical swipe across the bar leaves the stops be', async ({ page }) => {
+    const cdp = await open(page)
+    await swipe(cdp, await center(page, '.tk-gr-bar'), [0, -150], 10)
+    await page.waitForTimeout(500)
+    expect(await valuesOf(page)).toEqual([0, 3.8, 9.9, 92.6])
+    expect(cOf(page)).toBeNull()
   })
 })
 

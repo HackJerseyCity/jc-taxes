@@ -39,6 +39,23 @@ html, body, #root {
   --shadow: rgba(0, 0, 0, 0.3);
 }
 
+/* tk-gradient's editor in the theme's input look, and tk-tooltip's tips as `Tooltip` draws them */
+.tk-gr {
+  --tk-gr-control-bg: var(--input-bg);
+  --tk-gr-control-fg: var(--text-primary);
+  --tk-gr-control-border: var(--input-border);
+  --tk-gr-control-radius: 4px;
+  --tk-gr-control-padding: 2px 6px;
+  --tk-gr-control-font-size: 12px;
+  --tk-gr-mark-fg: var(--text-secondary);
+}
+:root {
+  --tk-tip-bg: var(--panel-bg);
+  --tk-tip-fg: var(--text-primary);
+  --tk-tip-border: var(--input-border);
+  --tk-tip-font-size: 12px;
+}
+
 /* use-kbd theming: match specificity (0,3,0) of use-kbd's
    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not(.light) }
    Our stylesheet loads later (sheetIndex 2 vs 1), so same specificity = cascade wins */

@@ -40,6 +40,8 @@
     "react-markdown": "^10.1.0",
     "react-router-dom": "^7.17.0",
     "remark-gfm": "^4.0.1",
+    "tk-gradient": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-gradient",
+    "tk-tooltip": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-tooltip",
     "use-kbd": "https://github.com/runsascoded/use-kbd#7932f66c4a1c827d329d9dd91fd0ba7820df8d07",
     "use-prms": "^0.5.0"
   },

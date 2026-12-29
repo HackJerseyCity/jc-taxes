@@ -3,7 +3,7 @@ import { Map as MaplibreMap, type MapRef } from 'react-map-gl/maplibre'
 import DeckGL, { type DeckGLRef } from '@deck.gl/react'
 import { WebMercatorViewport, FlyToInterpolator, LinearInterpolator } from '@deck.gl/core'
 import { ColumnLayer, GeoJsonLayer } from '@deck.gl/layers'
-import { useUrlAlias, useUrlState, stringParam, viewStateParam } from 'use-prms'
+import { useUrlAlias, useUrlState, stringParam, viewStateParam, type Param } from 'use-prms'
 import { useQuery } from '@tanstack/react-query'
 import { useHotkeysContext } from 'use-kbd'
 import { MdFolderOpen, MdSettings } from 'react-icons/md'
@@ -24,14 +24,9 @@ import { WARDS, boundsOf, hoodsOf, parseRegion, regionLabel, regionTest, regionW
 import { useTouchPitch } from './useTouchPitch'
 import { useParcelSearch, type AddressHit } from './useParcelSearch'
 import { useTheme } from './theme'
-import GradientEditor from './GradientEditor'
-import {
-  type ScaleType,
-  type ColorStop,
-  interpolateColor,
-  encodeStops,
-  decodeStops,
-} from './gradient'
+import { GradientEditor, PRESETS, forTheme, lookup, resolve, sameRamp, type Ramp, type Scale } from 'tk-gradient'
+import { Tooltip as Tip } from 'tk-tooltip'
+import { DEFAULT_RAMP, decodeRamp, encodeRamp, rampAt, type ByTheme } from './ramps'
 import type { ParcelProperties, ParcelFeature, ParcelFeatureLike } from './types'
 import { getLotNote } from './notes'
 import DistributionChart from './DistributionChart'
@@ -410,50 +405,29 @@ function effectiveMetricFor(agg: string, metric: string): string {
   if (metric === 'per_capita' && agg !== 'census-block' && agg !== 'ward') return 'per_sqft'
   return metric
 }
-// Per-mode color stops: values positioned to differentiate actual data distribution
+// Per-mode color ramps: stops positioned to differentiate actual data distribution
 // per_sqft: data skewed near zero → stops at ~1-7% of max
 // per_capita: data more spread → stops at ~25-75% of max
 type ModeConfig = {
   min?: number
   max: number
   maxHeight: number
-  scale?: ScaleType
+  scale?: Scale
   // `total` metric only: radius (meters) of the uniform-footprint columns.
   columnRadius?: number
-  stops?: { dark: ColorStop[], light: ColorStop[] }
-}
-
-// Shared 4-stop theme ramps (neutral → red → yellow → green). Total-$ modes
-// reuse them at wildly different values, so build stops from a value quadruple.
-const RAMP_DARK: [number, number, number][] = [[96, 96, 96], [255, 0, 0], [255, 217, 26], [0, 255, 0]]
-const RAMP_LIGHT: [number, number, number][] = [[255, 255, 255], [255, 71, 71], [230, 190, 0], [0, 214, 0]]
-function stopsAt(values: [number, number, number, number]): { dark: ColorStop[], light: ColorStop[] } {
-  return {
-    dark: values.map((value, i) => ({ value, color: RAMP_DARK[i] })),
-    light: values.map((value, i) => ({ value, color: RAMP_LIGHT[i] })),
-  }
+  // `DEFAULT_RAMP` without one. Modes reuse its 4 hues (neutral → red → yellow
+  // → green) at wildly different values.
+  ramp?: ByTheme
 }
 
 const MODE_DEFAULTS: Record<string, ModeConfig> = {
   'block':                  { max: 300,   maxHeight: 4500 },
   'lot':                    { max: 300,   maxHeight: 4500 },
   'unit':                   { max: 300,   maxHeight: 900 },
-  'census-block:per_sqft':  { max: 20, maxHeight: 2000, stops: {
-    dark:  [{ value: 0, color: [96, 96, 96] }, { value: 1.5, color: [255, 0, 0] }, { value: 4, color: [255, 217, 26] }, { value: 12, color: [0, 255, 0] }],
-    light: [{ value: 0, color: [255, 255, 255] }, { value: 1.5, color: [255, 71, 71] }, { value: 4, color: [230, 190, 0] }, { value: 12, color: [0, 214, 0] }],
-  }},
-  'census-block:per_capita':{ max: 15000, maxHeight: 4500, scale: 'sqrt', stops: {
-    dark:  [{ value: 0, color: [96, 96, 96] }, { value: 3000, color: [255, 0, 0] }, { value: 5500, color: [255, 217, 26] }, { value: 10000, color: [0, 255, 0] }],
-    light: [{ value: 0, color: [255, 255, 255] }, { value: 3000, color: [255, 71, 71] }, { value: 5500, color: [230, 190, 0] }, { value: 10000, color: [0, 214, 0] }],
-  }},
-  'ward:per_sqft':          { max: 10, maxHeight: 5500, scale: 'linear', stops: {
-    dark:  [{ value: 0, color: [96, 96, 96] }, { value: 4.9, color: [255, 0, 0] }, { value: 6.5, color: [255, 217, 26] }, { value: 8.6, color: [0, 255, 0] }],
-    light: [{ value: 0, color: [255, 255, 255] }, { value: 4.9, color: [255, 71, 71] }, { value: 6.5, color: [230, 190, 0] }, { value: 8.6, color: [0, 214, 0] }],
-  }},
-  'ward:per_capita':        { max: 9000, maxHeight: 5400, scale: 'sqrt', stops: {
-    dark:  [{ value: 0, color: [96, 96, 96] }, { value: 1273.7, color: [255, 0, 0] }, { value: 3500, color: [255, 217, 26] }, { value: 6834.5, color: [0, 255, 0] }],
-    light: [{ value: 0, color: [255, 255, 255] }, { value: 1273.7, color: [255, 71, 71] }, { value: 3500, color: [230, 190, 0] }, { value: 6834.5, color: [0, 214, 0] }],
-  }},
+  'census-block:per_sqft':  { max: 20,    maxHeight: 2000, ramp: rampAt([0, 1.5, 4, 12]) },
+  'census-block:per_capita':{ max: 15000, maxHeight: 4500, scale: 'sqrt',   ramp: rampAt([0, 3000, 5500, 10000]) },
+  'ward:per_sqft':          { max: 10,    maxHeight: 5500, scale: 'linear', ramp: rampAt([0, 4.9, 6.5, 8.6]) },
+  'ward:per_capita':        { max: 9000,  maxHeight: 5400, scale: 'sqrt',   ramp: rampAt([0, 1273.7, 3500, 6834.5]) },
   // Total-$ modes. Height is linear and unclamped so bar height is literally
   // proportional to dollars — `maxHeight` is therefore what the single tallest
   // feature gets. It's set tall on purpose: the story of this metric is *how
@@ -462,18 +436,18 @@ const MODE_DEFAULTS: Record<string, ModeConfig> = {
   // block $80.8M) long tail stays near-flat; the log color ramp does the
   // discriminating down there. `columnRadius` is ~a third of the typical
   // inter-feature spacing at each level.
-  'block:total':            { max: 20e6,  maxHeight: 7000, scale: 'log',    columnRadius: 45,  stops: stopsAt([0, 250e3, 1e6, 6e6]) },
-  'lot:total':              { max: 2e6,   maxHeight: 7000, scale: 'log',    columnRadius: 12,  stops: stopsAt([0, 10e3, 50e3, 800e3]) },
-  'unit:total':             { max: 1e6,   maxHeight: 5000, scale: 'log',    columnRadius: 6,   stops: stopsAt([0, 8e3, 30e3, 300e3]) },
-  'census-block:total':     { max: 20e6,  maxHeight: 7000, scale: 'log',    columnRadius: 40,  stops: stopsAt([0, 250e3, 1e6, 6e6]) },
-  'ward:total':             { max: 450e6, maxHeight: 6500, scale: 'linear', columnRadius: 400, stops: stopsAt([0, 100e6, 200e6, 400e6]) },
+  'block:total':            { max: 20e6,  maxHeight: 7000, scale: 'log',    columnRadius: 45,  ramp: rampAt([0, 250e3, 1e6, 6e6]) },
+  'lot:total':              { max: 2e6,   maxHeight: 7000, scale: 'log',    columnRadius: 12,  ramp: rampAt([0, 10e3, 50e3, 800e3]) },
+  'unit:total':             { max: 1e6,   maxHeight: 5000, scale: 'log',    columnRadius: 6,   ramp: rampAt([0, 8e3, 30e3, 300e3]) },
+  'census-block:total':     { max: 20e6,  maxHeight: 7000, scale: 'log',    columnRadius: 40,  ramp: rampAt([0, 250e3, 1e6, 6e6]) },
+  'ward:total':             { max: 450e6, maxHeight: 6500, scale: 'linear', columnRadius: 400, ramp: rampAt([0, 100e6, 200e6, 400e6]) },
 }
 const YR_UNKNOWN_COLOR: [number, number, number] = [110, 110, 118]
 const YR_BUILT_CONFIG: ModeConfig = {
   min: 1870, max: 2025, maxHeight: 4500, scale: 'linear',
-  stops: {
-    dark:  [{ value: 1870, color: [160, 80, 230] }, { value: 1910, color: [255, 0, 0] }, { value: 1960, color: [255, 217, 26] }, { value: 2025, color: [0, 255, 0] }],
-    light: [{ value: 1870, color: [140, 60, 210] }, { value: 1910, color: [255, 71, 71] }, { value: 1960, color: [230, 190, 0] }, { value: 2025, color: [0, 214, 0] }],
+  ramp: {
+    dark:  { stops: [[1870, '#a050e6'], [1910, '#ff0000'], [1960, '#ffd91a'], [2025, '#00ff00']], space: 'rgb' },
+    light: { stops: [[1870, '#8c3cd2'], [1910, '#ff4747'], [1960, '#e6be00'], [2025, '#00d600']], space: 'rgb' },
   },
 }
 
@@ -501,9 +475,9 @@ const HOVER_COLOR: [number, number, number, number] = [190, 235, 255, 230]
 const SELECTED_COLOR: [number, number, number, number] = [100, 200, 255, 230]
 const SELECTED_HOVER_COLOR: [number, number, number, number] = [145, 218, 255, 235]
 
-const optScaleParam: Param<ScaleType | undefined> = {
-  decode: (s: string | undefined) => (s as ScaleType) ?? undefined,
-  encode: (v: ScaleType | undefined) => v == null ? undefined as unknown as string : v,
+const optScaleParam: Param<Scale | undefined> = {
+  decode: (s: string | undefined) => (s as Scale) ?? undefined,
+  encode: (v: Scale | undefined) => v == null ? undefined as unknown as string : v,
 }
 
 const boolParam: Param<boolean> = {
@@ -887,36 +861,41 @@ export default function MapView() {
   const colorMax = colorConf.max
   const colorScale = colorScaleRaw ?? colorConf.scale ?? 'log'
 
-  // Color stops: use custom (from URL `c`) → mode-specific → theme defaults
-  const { actualTheme, toggleTheme, colorStops: themeStops, hasCustomStops, setColorStops, resetColorStops: resetColorStopsRaw } = useTheme()
-  const modeStops = useMemo(() => {
-    if (colorConf.stops) return actualTheme === 'light' ? colorConf.stops.light : colorConf.stops.dark
-    return null
-  }, [colorConf, actualTheme])
-  const colorStops = hasCustomStops ? themeStops : (modeStops ?? themeStops)
+  // Color ramp: custom (from URL `c`), else the mode's default for the theme
+  const { actualTheme, toggleTheme, customRamp, setColorRamp, resetColorRamp } = useTheme()
+  const dark = actualTheme === 'dark'
+  const initialRamp = forTheme(colorConf.ramp ?? DEFAULT_RAMP, dark)
+  const colorRamp = customRamp ?? initialRamp
+  // ↺ in the editor sets the default back: clear `c` (and the theme's saved ramp)
+  // rather than writing the default into it.
+  const onColorRamp = useCallback(
+    (next: Ramp) => sameRamp(next, initialRamp) ? resetColorRamp() : setColorRamp(next),
+    [initialRamp, resetColorRamp, setColorRamp],
+  )
+  // Every parcel's color, on every recolor and every frame of a year tween:
+  // `lookup` is several times faster per value than `colorAt` (and exact in sRGB).
+  const rgbAt = useMemo(() => {
+    const along = { domain: [colorMin, colorMax] as const, scale: colorScale }
+    return lookup(resolve(colorRamp, PRESETS, { dark, ...along }), along)
+  }, [colorRamp, dark, colorMin, colorMax, colorScale])
 
-  // Reset: clear custom stops from URL; mode stops or theme defaults will apply
-  const resetColorStops = useCallback(() => {
-    resetColorStopsRaw()
-  }, [resetColorStopsRaw])
-
-  // Color-by switching: save/restore custom stops + scale to/from SS when toggling yr_built
+  // Color-by switching: save/restore custom ramp + scale to/from SS when toggling yr_built
   const switchColorBy = useCallback((newCb: string) => {
     const oldCb = colorBy
     if (oldCb === newCb) return
-    // Save current custom stops + scale to SS under cb:{mode}
-    if (hasCustomStops) ssSave(`cb:${oldCb}`, 'c', encodeStops(colorStops))
+    // Save current custom ramp + scale to SS under cb:{mode}
+    if (customRamp) ssSave(`cb:${oldCb}`, 'c', encodeRamp(customRamp))
     if (colorScaleRaw != null) ssSave(`cb:${oldCb}`, 'scale', colorScaleRaw)
     // Clear URL (defaults for new mode will apply)
-    resetColorStopsRaw()
+    resetColorRamp()
     setColorScaleRaw(undefined)
     // Restore new mode's customizations from SS
     const savedC = ssLoad(`cb:${newCb}`, 'c')
-    if (savedC) { const stops = decodeStops(savedC); if (stops) setColorStops(stops) }
+    if (savedC) { const ramp = decodeRamp(savedC); if (ramp) setColorRamp(ramp) }
     const savedScale = ssLoad(`cb:${newCb}`, 'scale')
-    setColorScaleRaw(savedScale ? savedScale as ScaleType : undefined)
+    setColorScaleRaw(savedScale ? savedScale as Scale : undefined)
     setColorBy(newCb)
-  }, [colorBy, hasCustomStops, colorStops, colorScaleRaw, resetColorStopsRaw, setColorStops, setColorScaleRaw, setColorBy])
+  }, [colorBy, customRamp, colorScaleRaw, resetColorRamp, setColorRamp, setColorScaleRaw, setColorBy])
 
   // Mode-aware switching: save customizations to SS, clear URL params for new mode
   const switchToMode = useCallback((newAgg: string, newMetric: string) => {
@@ -935,7 +914,7 @@ export default function MapView() {
     const savedMh = ssLoad(newKey, 'mh')
     setMaxHeightRaw(savedMh ? Number(savedMh) : undefined)
     const savedScale = ssLoad(newKey, 'scale')
-    setColorScaleRaw((savedScale as ScaleType) ?? undefined)
+    setColorScaleRaw((savedScale as Scale) ?? undefined)
     const savedPct = ssLoad(newKey, 'pct')
     // Total-$ mode must NOT clamp by default: clamping flattens every block
     // above the cutoff to the same height, so the $80.8M block and the $19.3M
@@ -947,9 +926,9 @@ export default function MapView() {
     const savedCr = ssLoad(newKey, 'cr')
     setColumnRadiusRaw(savedCr ? Number(savedCr) : undefined)
 
-    // Clear custom color stops; mode stops or theme defaults will apply
-    if (hasCustomStops) resetColorStopsRaw()
-  }, [aggregateMode, metricMode, maxHeight, maxHeightRaw, colorScaleRaw, percentileRaw, columnRadiusRaw, hasCustomStops, resetColorStopsRaw, setColorScaleRaw, setColumnRadiusRaw, setMaxHeightRaw, setPercentileRaw])
+    // Clear the custom color ramp; the new mode's default will apply
+    if (customRamp) resetColorRamp()
+  }, [aggregateMode, metricMode, maxHeight, maxHeightRaw, colorScaleRaw, percentileRaw, columnRadiusRaw, customRamp, resetColorRamp, setColorScaleRaw, setColumnRadiusRaw, setMaxHeightRaw, setPercentileRaw])
 
   const setAggregateMode = useCallback((newAgg: string) => {
     if (newAgg === aggregateMode) return
@@ -1726,10 +1705,13 @@ export default function MapView() {
       // No recorded year: neutral grey (the gradient's oldest end is purple, so
       // grey unambiguously means "unknown", not "old").
       if (!yr) return [...YR_UNKNOWN_COLOR, Math.round(alpha * 0.6)]
-      return interpolateColor(yr, colorStops, colorMax, colorScale, alpha, colorMin)
+      const [r, g, b] = rgbAt(yr)
+      return [r, g, b, alpha]
     }
-    return interpolateColor(getMetricValue(f), colorStops, maxVal, colorScale, alpha)
-  }, [staleData, colorStops, colorScale, maxVal, hoveredId, selectedId, getFeatureId, getMetricValue, colorByYrBuilt, colorMax, colorMin, focusTest, pfDim])
+    // Metric modes: the domain is `[0, maxVal]`, which `colorMin` / `colorMax` are.
+    const [r, g, b] = rgbAt(getMetricValue(f))
+    return [r, g, b, alpha]
+  }, [staleData, rgbAt, hoveredId, selectedId, getFeatureId, getMetricValue, colorByYrBuilt, focusTest, pfDim])
   const getFillColor = useCallback((f: ParcelFeatureLike) => colorOf(f, polyAlpha), [colorOf, polyAlpha])
   const getColumnColor = useCallback((f: ParcelFeatureLike) => colorOf(f, fillAlpha), [colorOf, fillAlpha])
 
@@ -1846,7 +1828,7 @@ export default function MapView() {
     return [members, pfDim > 0 ? faded : []]
   }, [effectiveData, focusTest, pfDim])
   const FADED_PARAMS = { depthWriteEnabled: false }
-  const fillColorTriggers = [year, yearTween?.t, maxVal, colorStops, colorScale, hoveredId, selectedId, aggregateMode, actualTheme, metricMode, staleData, colorBy, colorMin, colorMax, portfolio, region, pfDim]
+  const fillColorTriggers = [year, yearTween?.t, maxVal, rgbAt, colorScale, hoveredId, selectedId, aggregateMode, actualTheme, metricMode, staleData, colorBy, colorMin, colorMax, portfolio, region, pfDim]
   const elevationTriggers = [year, yearTween?.t, stableHeightScaleRef.current, aggregateMode, metricMode, maxHeight]
   const parcelLayer = (id: string, layerData: ParcelFeature[], faded: boolean) => new GeoJsonLayer<ParcelProperties>({
     id,
@@ -1961,16 +1943,19 @@ export default function MapView() {
           <div>
             <div style={{ marginBottom: 6, fontSize: 12, color: 'var(--text-secondary)' }}>Color Gradient</div>
             <GradientEditor
-              stops={colorStops}
-              setStops={setColorStops}
+              value={colorRamp}
+              onChange={onColorRamp}
+              initial={initialRamp}
+              presets={PRESETS}
+              dark={dark}
+              domain={[colorMin, colorMax]}
               scale={colorScale}
-              setScale={(s) => setColorScaleRaw(s === (colorConf.scale ?? 'log') ? undefined : s)}
-              max={colorMax}
-              min={colorMin}
-              prefix={colorByYrBuilt ? '' : '$'}
-              onReset={hasCustomStops ? resetColorStops : undefined}
-              metricLabel={colorByYrBuilt ? '' : metricLabel}
-              format={isTotal && !colorByYrBuilt ? abbr : undefined}
+              onScale={(s) => setColorScaleRaw(s === (colorConf.scale ?? 'log') ? undefined : s)}
+              format={colorByYrBuilt ? String : isTotal ? abbr : (v) => `$${+v.toFixed(2)}${metricLabel}`}
+              step={colorByYrBuilt ? 1 : undefined}
+              spaces
+              reverse
+              Tip={Tip}
             />
             <details style={{ marginTop: 4 }}>
               <summary style={{ fontSize: 12, color: 'var(--text-secondary)', cursor: 'pointer' }}>

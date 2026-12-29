@@ -1,12 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useUrlState } from 'use-prms'
-import {
-  type ColorStop,
-  DEFAULT_STOPS_DARK,
-  DEFAULT_STOPS_LIGHT,
-  decodeStops,
-  encodeStops,
-} from './gradient'
+import type { Ramp } from 'tk-gradient'
+import { cParam, decodeRamp, encodeRamp } from './ramps'
 import { ThemeContext, type ThemeMode } from './theme'
 
 const STORAGE_KEY = 'jc-taxes-theme'
@@ -25,29 +20,8 @@ function loadMode(): ThemeMode {
   return 'dark'
 }
 
-type ThemeStops = {
-  light: boolean
-  stops: ColorStop[] | null
-}
-
-const cParam = {
-  decode: (s: string | undefined): ThemeStops => {
-    if (!s) return { light: false, stops: null }
-    if (s.startsWith('l')) {
-      const rest = s.slice(1)
-      return { light: true, stops: rest ? decodeStops(rest) : null }
-    }
-    return { light: false, stops: decodeStops(s) }
-  },
-  encode: (v: ThemeStops): string | undefined => {
-    if (!v.light && !v.stops) return undefined
-    const stopsStr = v.stops ? encodeStops(v.stops) : ''
-    return v.light ? 'l' + stopsStr : stopsStr
-  },
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [{ stops: customStops }, setThemeStops] = useUrlState('c', cParam)
+  const [{ ramp: customRamp }, setThemeRamp] = useUrlState('c', cParam)
   const [themeMode, setThemeMode] = useState<ThemeMode>(loadMode)
   const [systemTheme, setSystemTheme] = useState<'dark' | 'light'>(() =>
     window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
@@ -77,36 +51,33 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [actualTheme])
 
   const light = actualTheme === 'light'
-  const colorStops = customStops ?? (light ? DEFAULT_STOPS_LIGHT : DEFAULT_STOPS_DARK)
 
   const toggleTheme = useCallback(() => {
     const curIdx = MODES.indexOf(themeMode)
     const nextMode = MODES[(curIdx + 1) % MODES.length]
     const nextTheme = resolveTheme(nextMode)
     const nextLight = nextTheme === 'light'
-    // Save current custom stops for current theme
-    if (customStops) {
-      localStorage.setItem(`jc-taxes-stops-${actualTheme}`, encodeStops(customStops))
+    // Save the current theme's custom ramp, and load the next theme's
+    if (customRamp) {
+      localStorage.setItem(`jc-taxes-stops-${actualTheme}`, encodeRamp(customRamp))
     }
-    // Load other theme's custom stops from localStorage
     const saved = localStorage.getItem(`jc-taxes-stops-${nextTheme}`)
-    const nextStops = saved ? decodeStops(saved) : null
-    setThemeStops({ light: nextLight, stops: nextStops })
+    setThemeRamp({ light: nextLight, ramp: saved ? decodeRamp(saved) : null })
     setThemeMode(nextMode)
     localStorage.setItem(STORAGE_KEY, nextMode)
-  }, [themeMode, customStops, actualTheme, setThemeStops])
+  }, [themeMode, customRamp, actualTheme, setThemeRamp])
 
-  const setColorStops = useCallback((stops: ColorStop[]) => {
-    setThemeStops({ light, stops })
-  }, [light, setThemeStops])
+  const setColorRamp = useCallback((ramp: Ramp) => {
+    setThemeRamp({ light, ramp })
+  }, [light, setThemeRamp])
 
-  const resetColorStops = useCallback(() => {
+  const resetColorRamp = useCallback(() => {
     localStorage.removeItem(`jc-taxes-stops-${actualTheme}`)
-    setThemeStops({ light, stops: null })
-  }, [light, actualTheme, setThemeStops])
+    setThemeRamp({ light, ramp: null })
+  }, [light, actualTheme, setThemeRamp])
 
   return (
-    <ThemeContext.Provider value={{ themeMode, actualTheme, toggleTheme, colorStops, hasCustomStops: customStops !== null, setColorStops, resetColorStops }}>
+    <ThemeContext.Provider value={{ themeMode, actualTheme, toggleTheme, customRamp, setColorRamp, resetColorRamp }}>
       {children}
     </ThemeContext.Provider>
   )
