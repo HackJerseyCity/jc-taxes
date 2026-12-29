@@ -1,4 +1,5 @@
 from collections import Counter
+from pathlib import Path
 
 from jc_taxes.d1 import portfolios_sql
 from jc_taxes.pipeline import stages
@@ -76,3 +77,40 @@ def test_geom_depends_on_modiv():
     assert MODIV in deps["www/public/geom-lots.geojson"]
     assert MODIV in deps["www/public/geom-units.geojson"]
     assert MODIV not in deps["www/public/geom-blocks.geojson"]
+
+
+def test_keep_built_hashes(tmp_path, monkeypatch):
+    from dvx.run.dvc_files import DVCFileInfo
+
+    from jc_taxes.pipeline import keep_built_hashes
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "out").mkdir()
+    dvc = Path("out/x.parquet.dvc")
+    written = """\
+outs:
+- md5: aaa
+  path: x.parquet
+meta:
+  computation:
+    cmd: python -m m
+    deps:
+      ../data/a.parquet: new-a
+      /data/b.parquet: new-b
+    git_deps:
+      /src/m.py: new-m
+      /src/n.py: new-n
+"""
+    prior = DVCFileInfo(
+        path="out/x.parquet", md5="aaa", cmd="python -m m",
+        deps={"data/a.parquet": "built-a"},
+        git_deps={"src/m.py": "built-m"},
+    )
+    dvc.write_text(written)
+    keep_built_hashes(dvc, prior)
+    # Recorded hashes kept; deps the output wasn't built with read as changed.
+    assert dvc.read_text() == written.replace("new-a", "built-a").replace("new-b", "''").replace("new-m", "built-m").replace("new-n", "''")
+    # A changed cmd: every code dep reads as changed.
+    dvc.write_text(written)
+    keep_built_hashes(dvc, DVCFileInfo(path="out/x.parquet", md5="aaa", cmd="python -m old", deps={"data/a.parquet": "built-a"}, git_deps={"src/m.py": "built-m"}))
+    assert dvc.read_text() == written.replace("new-a", "built-a").replace("new-b", "''").replace("new-m", "''").replace("new-n", "''")

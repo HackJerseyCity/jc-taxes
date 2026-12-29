@@ -19,11 +19,15 @@ choosing what to fetch; run forced, in Batch): `jct hls refresh` re-pulls every
 packed HLS account, `jct bhi pull` the state's multiple-dwelling registry, `jct
 modiv exempt` Rutgers' exempt / PILOT terms.
 
-`jct pipeline write` (re)writes every stage's `.dvc` provenance. Outputs'
-recorded hashes are kept; only `meta.computation` changes.
+`jct pipeline write` (re)writes every stage's `.dvc` provenance: the cmd and
+dep / code-dep paths come from `stages()`, but outputs, and the hashes their
+`.dvc` recorded for deps they were built from, are kept. A dep the output
+wasn't built with (newly added, or every code dep when the cmd changed) is
+recorded as `UNBUILT`, so the stage reads stale until it's rerun; otherwise
+an output built from older code would read fresh.
 """
 from os import chdir
-from os.path import relpath
+from os.path import normpath, relpath
 from pathlib import Path
 
 import click
@@ -158,6 +162,33 @@ def stages():
     return [hls, bhi, exempt, payments, combined, *all_geojson, *bundle, *d1_sql, r2_br, *d1_loads]
 
 
+# Never a real hash: a dep recorded with it reads as changed (`is_output_fresh`).
+UNBUILT = ""
+
+
+def keep_built_hashes(dvc_path: Path, prior) -> None:
+    """In a just-written `.dvc`, put back the dep / code-dep hashes its prior
+    version (`DVCFileInfo`) recorded, so they still describe what the output
+    was built from. Deps it doesn't record get `UNBUILT`, as do all code deps
+    if the cmd changed."""
+    from dvx.run.dvc_files import _yaml_rt
+
+    y = _yaml_rt()
+    with open(dvc_path) as f:
+        data = y.load(f)
+    comp = data["meta"]["computation"]
+    same_cmd = comp.get("cmd") == prior.cmd
+    for key, recorded in (("deps", prior.deps), ("git_deps", prior.git_deps)):
+        if key == "git_deps" and not same_cmd:
+            recorded = {}
+        for k in list(comp.get(key) or {}):
+            # `/x`: repo-relative; `x`: relative to the `.dvc` (as `read_dvc_file` resolves).
+            path = k[1:] if k.startswith("/") else normpath(dvc_path.parent / k)
+            comp[key][k] = recorded.get(path, UNBUILT)
+    with open(dvc_path, "w") as f:
+        y.dump(data, f)
+
+
 @click.group()
 def pipeline():
     """DVX pipeline provenance."""
@@ -191,6 +222,9 @@ def write(dry_run: bool):
     for a in arts:
         if dry_run:
             print(f"{a.path}.dvc")
-        else:
-            a.write_dvc()
+            continue
+        prior = read_dvc_file(Path(a.path))
+        dvc_path = a.write_dvc()
+        if prior is not None:
+            keep_built_hashes(dvc_path, prior)
     err(f"{'would write' if dry_run else 'wrote'} {len(arts)} .dvc files")
