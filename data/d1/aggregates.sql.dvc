@@ -71,4 +71,4 @@ meta:
     git_deps:
       /src/jc_taxes/aggregates.py: ed0bbd98d91159c33197382238774d42a2370fbf
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
-      /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492

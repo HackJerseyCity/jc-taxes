@@ -7,5 +7,5 @@ meta:
   computation:
     cmd: python -m jc_taxes.cli bhi pull
     git_deps:
-      /src/jc_taxes/bhi.py: 0a58a610c04bd1bb6818bb2188b8c3ed9ca61df8
-      /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/bhi.py: 29fd962f2de7fd5b7cacc93cce6a88ef8f1e4c66
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492

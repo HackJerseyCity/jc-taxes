@@ -10,5 +10,5 @@ meta:
       hls/JerseyCity.parquet: 44894a2aca12fa7fca3000e68c37be5c
     git_deps:
       /src/jc_taxes/payments.py: 4e6c5c06120761bbcdef4bc94639cfbfc05d3070
-      /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
       /src/jc_taxes/hls.py: 46f69f3ccb817ecdfc4901fc5fef196440780a7d

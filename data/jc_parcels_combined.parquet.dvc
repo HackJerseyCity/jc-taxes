@@ -12,4 +12,4 @@ meta:
       payments.parquet: edc8bfaaa22d5684ba175b75259b9510
     git_deps:
       /src/jc_taxes/parcels.py: 0c29a428db888578cf4729a5d36b84bdbe2f5e03
-      /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
