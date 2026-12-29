@@ -1,6 +1,6 @@
 import struct
 
-from jc_taxes.bundle import INACTIVE, build, encode_values, keyed, round_coords, run_length, small_values, ward_shapes, year_values
+from jc_taxes.bundle import INACTIVE, build, encode_values, keyed, latest_tax_billed, round_coords, run_length, small_values, ward_shapes, year_values
 
 
 def feat(block, lot, paid, billed, owner, qual=None, area=100.0):
@@ -98,3 +98,19 @@ def test_build_year_aware_union():
     assert values["paid"] == [[INACTIVE, INACTIVE, 100, 3000], [2000, 1200, 150, INACTIVE]]
     assert values["billed_minus_paid"] == [[0, 0, 0, 0], [0, 0, 0, 0]]
     assert details["5-1"]["owners"] == [[2025, "X"]]
+
+
+def test_latest_tax_billed_less_non_tax_charges():
+    a = feat("1", "2", 100.0, 150.0, "A")
+    a["properties"]["non_tax_billed"] = 50.0  # e.g. a December water / sewer charge
+    b = feat("1", "3", 10.0, 10.0, "B")
+    gone = feat("1", "4", 5.0, 5.0, "C")
+    per_year = {2025: [gone, b], 2026: [b, a]}
+    geom, values, _ = build("lot", per_year)
+    # `non_tax_billed` is per-year and internal: not in the published geometry.
+    assert [f["properties"] for f in geom["features"]] == [
+        {"block": "1", "lot": "3", "area_sqft": 100.0},
+        {"block": "1", "lot": "2", "area_sqft": 100.0},
+        {"block": "1", "lot": "4", "area_sqft": 100.0},
+    ]
+    assert latest_tax_billed(geom, values, per_year[2026], 2026) == [10.0, 100.0, 0]

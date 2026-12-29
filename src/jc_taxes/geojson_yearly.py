@@ -328,7 +328,7 @@ def fold_orphan_payments(pay_dict: dict, present: list[tuple]) -> dict:
       3. the largest-area present lot anywhere in the block.
 
     Args:
-        pay_dict: join_key -> {"Paid":, "Billed":}. Mutated in place: orphan amounts
+        pay_dict: join_key -> {"Paid":, "Billed":, ...amounts}. Mutated in place: orphan amounts
             are ADDED onto sink keys. Orphan entries themselves are left as-is (they
             are never read without geometry, so leaving them causes no double count).
         present: list of (join_key, block, lot, area_sqft) for keys that HAVE geometry.
@@ -387,8 +387,8 @@ def fold_orphan_payments(pay_dict: dict, present: list[tuple]) -> dict:
             dropped_amt += paid
             continue
         bucket = pay_dict.setdefault(sink, {"Paid": 0.0, "Billed": 0.0})
-        bucket["Paid"] = float(bucket.get("Paid", 0) or 0) + paid
-        bucket["Billed"] = float(bucket.get("Billed", 0) or 0) + billed
+        for field, amt in pay_dict[key].items():
+            bucket[field] = float(bucket.get(field, 0) or 0) + float(amt or 0)
         folded += 1
         folded_amt += paid
     return {"folded": folded, "folded_amt": folded_amt, "dropped": dropped, "dropped_amt": dropped_amt}
@@ -500,6 +500,7 @@ def generate_yearly_geojson(
     pay_agg = payments.groupby("join_key").agg({
         "Billed": "sum",
         "Paid": "sum",
+        "NonTaxBilled": "sum",
     }).reset_index()
     pay_dict = pay_agg.set_index("join_key").to_dict("index")
 
@@ -509,17 +510,13 @@ def generate_yearly_geojson(
             src = group["source"]
             if src not in pay_dict:
                 continue
-            paid = pay_dict[src]["Paid"]
-            billed = pay_dict[src]["Billed"]
+            amounts = dict(pay_dict[src])
+            paid = amounts["Paid"]
             lots = group["lots"]
             n = len(lots)
-            for key in lots:
-                if key not in pay_dict:
-                    pay_dict[key] = {"Paid": 0.0, "Billed": 0.0}
             # Split evenly (lots are similar size)
             for key in lots:
-                pay_dict[key]["Paid"] = paid / n
-                pay_dict[key]["Billed"] = billed / n
+                pay_dict[key] = {field: amt / n for field, amt in amounts.items()}
             err(f"  Redistributed {src} (${paid:,.0f}) across {n} lots: {lots}")
 
     def clean_val(v):
@@ -635,6 +632,9 @@ def generate_yearly_geojson(
                 "paid_per_sqft": round(paid_per_sqft, 2),
                 "billed_per_sqft": round(billed_per_sqft, 2),
             }
+            non_tax = float(pay_data.get("NonTaxBilled", 0) or 0)
+            if non_tax:
+                properties["non_tax_billed"] = round(non_tax, 2)
             true_sqft = unit_sqft.get(key)
             if true_sqft:
                 properties["unit_sqft"] = true_sqft
@@ -731,6 +731,9 @@ def generate_yearly_geojson(
             if addr:
                 properties["addr"] = addr
             if aggregate == "lot":
+                non_tax = float(pay_data.get("NonTaxBilled", 0) or 0)
+                if non_tax:
+                    properties["non_tax_billed"] = round(non_tax, 2)
                 owner = lot_owners.get(key)
                 if owner:
                     properties["owner"] = owner

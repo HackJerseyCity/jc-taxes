@@ -46,7 +46,7 @@ SMALL_VALUE_PROPS = ("paid", "billed", "area_sqft")
 # Alternate ward shapes (Settings → ward geometry "lots" / "blocks"): big and
 # rarely used, so a separate per-year file (`ward-shapes-{year}.json`), fetched on demand.
 WARD_ALT_SHAPES = ("lots", "blocks")
-DYNAMIC = {"paid", "billed", "paid_per_sqft", "billed_per_sqft", "paid_per_capita", "billed_per_capita", "year"}
+DYNAMIC = {"paid", "billed", "paid_per_sqft", "billed_per_sqft", "paid_per_capita", "billed_per_capita", "year", "non_tax_billed"}
 PER_YEAR_DETAILS = {"owner"}
 # Lot / unit views also get MOD-IV assessed values (`av`, `av_x`) and a
 # `yr_built` fallback: `assessed.annotate`.
@@ -215,6 +215,19 @@ def build(view: str, per_year: dict[int, list[dict]]) -> tuple[dict, dict, dict[
     return geom, values, details
 
 
+def latest_tax_billed(geom: dict, values: dict, latest: list[dict], year: int) -> list[float]:
+    """Each `geom` feature's `year` bill (dollars) less its SID / utility charges
+    (`non_tax_billed`, from `payments.NON_TAX_CODES`): the property-tax and in-lieu
+    bill that `assessed.bill_ratios` compares to taxable value × rate. 0 for a
+    feature absent from `year` (`latest`: that year's features)."""
+    non_tax = {k: f["properties"].get("non_tax_billed") or 0 for k, f in zip(keyed(latest), latest)}
+    y = values["years"].index(year)
+    return [
+        0 if p == INACTIVE else (p + r) / 100 - non_tax.get(k, 0)
+        for k, p, r in zip(keyed(geom["features"]), values["paid"][y], values["billed_minus_paid"][y])
+    ]
+
+
 def _sql(v) -> str:
     if v is None:
         return "NULL"
@@ -250,11 +263,7 @@ def bundle(cache_dir: Path | None, db: str, modiv_path: Path, local: bool, dry_r
             err(f"{view}: {st['matched']:,}/{st['features']:,} features matched MOD-IV ({modiv_path.name}); yr_built filled on {st['yr_filled']:,}")
             if view == "lot":
                 err(f"{view}: {st['folded']:,} list lots folded into map lots; {st['off_list']:,} {assessed.LATEST} map lots off the list")
-            y = values["years"].index(assessed.LATEST)
-            billed = [
-                0 if p == INACTIVE else (p + r) / 100
-                for p, r in zip(values["paid"][y], values["billed_minus_paid"][y])
-            ]
+            billed = latest_tax_billed(geom, values, per_year[assessed.LATEST], assessed.LATEST)
             st = assessed.bill_ratios(geom["features"], billed)
             err(f"{view}: {assessed.LATEST} rate {st['rate']:.5f}; of {st['taxable']:,} taxable, {st['off']:,} billed off value × rate, {st['unbilled']:,} unbilled; {st['billed_full']:,} with exempt value billed in full")
         dump = lambda o: (json.dumps(o, separators=(",", ":")) + "\n").encode()
