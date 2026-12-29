@@ -1,7 +1,8 @@
 import pandas as pd
 import pytest
 
-from jc_taxes.assessed import annotate, bill_ratios, exempt_terms, is_taxable, load, norm_part, unit_key
+from jc_taxes.assessed import annotate, bill_ratios, exempt_terms, is_taxable, load, unit_key
+from jc_taxes.modiv import norm_part
 from jc_taxes.modiv import exempt_records
 
 
@@ -114,10 +115,13 @@ def test_exempt_records():
         "a": rec("33", "", "4A", "40A:20-1", "2029-09-30"),  # taxable, statute: kept
         "b": rec("1", "", "2"),                              # taxable, no statute: dropped
         "c": rec("2", "HM", "15C", "54:4-3.3"),              # exempt: kept
+        "d": rec("4", "", "2", "000000000"),                 # taxable, placeholder statute: dropped
+        "e": rec("5", "", "15F", "00000000"),                # exempt, placeholder statute: kept, no statute
     }
     assert exempt_records(payload) == [
         {"key": "7302-33-", "property_class": "4A", "statute": "40A:20-1", "facility": "URBAN RENEWAL", "start": None, "end": "2029-09-30", "net_value": 1000},
         {"key": "7302-2-HM", "property_class": "15C", "statute": "54:4-3.3", "facility": "URBAN RENEWAL", "start": None, "end": None, "net_value": 1000},
+        {"key": "7302-5-", "property_class": "15F", "statute": None, "facility": "URBAN RENEWAL", "start": None, "end": None, "net_value": 1000},
     ]
 
 

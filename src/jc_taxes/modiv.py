@@ -33,7 +33,7 @@ import click
 import httpx
 from utz import err
 
-from .paths import DATA, MUNIS, get_muni
+from .paths import DATA, MODIV_LATEST_PATH, MUNIS, get_muni
 
 
 MODIV_BASE = "https://modiv.rutgers.edu"
@@ -675,6 +675,16 @@ def cmd_pull_blocks(muni: str, rate: str, limit: int, force: bool, start_block: 
         sys.exit(1)
 
 
+def norm_part(s: str) -> str:
+    """MOD-IV block / lot (`00001  01`, `07301  01`, `00012`) → HLS form
+    (`1.01`, `7301.01`, `12`): unpad the base, keep the suffix after the space."""
+    parts = str(s).split()
+    if not parts:
+        return "0"
+    base = parts[0].lstrip("0") or "0"
+    return f"{base}.{parts[1]}" if len(parts) > 1 else base
+
+
 EXEMPT_FIELDS = {
     "property_class": "property_class",
     "statute_number": "statute",
@@ -694,16 +704,20 @@ def exempt_records(payload: dict) -> list[dict]:
     with a `statute_number` (a PILOT can outlive its exempt class: 30 River Ct
     is class 4A, 40A:20-1 through 2029, billed in full). `key` (`block-lot-qual`,
     as `assessed.unit_key`) plus `EXEMPT_FIELDS`; owner and other fields are
-    dropped."""
+    dropped. An all-zero `statute_number` (`000000000`) is a placeholder: no
+    statute."""
     rows = []
     for rec in payload.values():
         exempt_class = str(rec.get("property_class", "")).strip().upper().startswith("15")
-        if not exempt_class and not str(rec.get("statute_number") or "").strip():
+        statute = str(rec.get("statute_number") or "").strip()
+        if not statute.strip("0"):
+            statute = ""
+        if not exempt_class and not statute:
             continue
         block, lot, qual = (str(rec.get(f"property_id_{c}") or "").strip() for c in ("blk", "lot", "qualifier"))
         row = {"key": f"{block}-{lot}-{qual}"}
         for src, dst in EXEMPT_FIELDS.items():
-            v = str(rec.get(src) or "").strip()
+            v = statute if src == "statute_number" else str(rec.get(src) or "").strip()
             row[dst] = v or None
         row["net_value"] = int(float(row["net_value"])) if row["net_value"] else 0
         rows.append(row)
@@ -726,10 +740,8 @@ def cmd_exempt(limit: int, muni: str, rate: str):
     """
     import pandas as pd
 
-    from .assessed import LATEST_PATH, norm_part
-
     m = get_muni(muni)
-    t = pd.read_parquet(LATEST_PATH, columns=["county_district", "block"])
+    t = pd.read_parquet(MODIV_LATEST_PATH, columns=["county_district", "block"])
     t = t[t.county_district == m.mun_code]
     blocks = sorted(set(t.block.map(norm_part)), key=lambda b: [float(p) for p in b.split(".")])
     if limit:

@@ -35,18 +35,10 @@ from pathlib import Path
 import click
 from utz import err
 
+from .modiv import norm_part
 from .paths import MODIV_JC as JC, MODIV_LATEST as LATEST, MODIV_LATEST_PATH as LATEST_PATH, MODIV_TREASURY as TREASURY
+
 MIN_YEAR = 1700
-
-
-def norm_part(s: str) -> str:
-    """MOD-IV block / lot (`00001  01`, `07301  01`, `00012`) → HLS form
-    (`1.01`, `7301.01`, `12`): unpad the base, keep the suffix after the space."""
-    parts = str(s).split()
-    if not parts:
-        return "0"
-    base = parts[0].lstrip("0") or "0"
-    return f"{base}.{parts[1]}" if len(parts) > 1 else base
 
 
 def unit_key(block: str, lot: str, qual: str) -> str:

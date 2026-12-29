@@ -87,7 +87,7 @@ def stages():
     exempt = Artifact(EXEMPT, Computation(
         cmd="python -m jc_taxes.cli modiv exempt",
         deps=[modiv],
-        git_deps=code("modiv", "assessed", "paths"),
+        git_deps=code("modiv", "paths"),
     ))
     payments = Artifact(PAYMENTS, Computation(
         cmd="python -m jc_taxes.payments",
