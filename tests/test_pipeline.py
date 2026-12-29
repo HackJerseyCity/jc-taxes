@@ -114,3 +114,17 @@ meta:
     dvc.write_text(written)
     keep_built_hashes(dvc, DVCFileInfo(path="out/x.parquet", md5="aaa", cmd="python -m old", deps={"data/a.parquet": "built-a"}, git_deps={"src/m.py": "built-m"}))
     assert dvc.read_text() == written.replace("new-a", "built-a").replace("new-b", "''").replace("new-m", "''").replace("new-n", "''")
+
+
+def test_mark_pending_output(tmp_path):
+    from jc_taxes.pipeline import mark_pending_output
+
+    pending = tmp_path / "new.parquet.dvc"
+    pending.write_text("meta:\n  computation:\n    cmd: python -m m\n")
+    built = tmp_path / "old.parquet.dvc"
+    built_text = "outs:\n- md5: aaa\n  path: old.parquet\nmeta:\n  computation:\n    cmd: python -m m\n"
+    built.write_text(built_text)
+    mark_pending_output(pending)
+    mark_pending_output(built)
+    assert pending.read_text() == "meta:\n  computation:\n    cmd: python -m m\n    side_effect: false\n"
+    assert built.read_text() == built_text

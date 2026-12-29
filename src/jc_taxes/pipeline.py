@@ -189,6 +189,22 @@ def keep_built_hashes(dvc_path: Path, prior) -> None:
         y.dump(data, f)
 
 
+def mark_pending_output(dvc_path: Path) -> None:
+    """Set `side_effect: false` on a `.dvc` whose output isn't built yet: with a
+    cmd and no output hash, DVX infers a side effect, and `dvx run` would then
+    run the stage without hashing / pushing what it wrote."""
+    from dvx.run.dvc_files import _yaml_rt
+
+    y = _yaml_rt()
+    with open(dvc_path) as f:
+        data = y.load(f)
+    if any(o.get("md5") for o in data.get("outs") or []):
+        return
+    data["meta"]["computation"]["side_effect"] = False
+    with open(dvc_path, "w") as f:
+        y.dump(data, f)
+
+
 @click.group()
 def pipeline():
     """DVX pipeline provenance."""
@@ -227,4 +243,6 @@ def write(dry_run: bool):
         dvc_path = a.write_dvc()
         if prior is not None:
             keep_built_hashes(dvc_path, prior)
+        if not a.path.startswith("deploy/"):  # deploy/*: side effects (R2 copies, D1 loads)
+            mark_pending_output(dvc_path)
     err(f"{'would write' if dry_run else 'wrote'} {len(arts)} .dvc files")
