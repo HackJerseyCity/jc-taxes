@@ -19,9 +19,11 @@ path already uses it for its by-month year colors. Adopting it deletes both file
 In `www/package.json`, both at the same tk dist commit (pin every tk package together):
 
 ```json
-"tk-gradient": "github:hudcostreets/tk#e6bb1b4f1da0872b52b41d41e476ad6deda5f4ed&path:/js/packages/tk-gradient",
-"tk-tooltip": "github:hudcostreets/tk#e6bb1b4f1da0872b52b41d41e476ad6deda5f4ed&path:/js/packages/tk-tooltip"
+"tk-gradient": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-gradient",
+"tk-tooltip": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-tooltip"
 ```
+
+The spec first pinned `e6bb1b4`. Adopting it turned up three things, which tk fixed in `9ab7241` (dist `c86a3f7`): see "Outcome".
 
 Then import `tk-gradient/style.css` and `tk-tooltip/style.css` once (e.g. in `main.tsx`). tk-tooltip depends on `@floating-ui/react`, which jc-taxes already has.
 
@@ -90,7 +92,7 @@ const rampParam = rampCodec({ init: { stops: [] }, presets: PRESETS, space: 'rgb
 
 ## Coloring the map
 
-`colorOf` colors every parcel through `interpolateColor`, on each recolor and on each frame of a year tween. tk's `colorAt` returns hex and takes about 4.5× as long. `lookup` takes 4096 samples once, then returns the nearest:
+`colorOf` colors every parcel through `interpolateColor`, on each recolor and on each frame of a year tween. tk's `colorAt` returns hex and takes about 4.5× as long. `lookup` returns `[r, g, b]` and is faster than either. As of `c86a3f7` it finds a value's two stops as `colorAt` does, then mixes them exactly in sRGB; in OKLab and OKLCH it interpolates between 256 samples per segment:
 
 ```ts
 const along = { domain: [colorMin, colorMax], scale: colorScale } as const
@@ -109,7 +111,8 @@ Measured on 100k values with jc-taxes' dark ramp (`block:total` log, `census-blo
 |---|---|---|
 | `interpolateColor` today | 12–15 | (none) |
 | `colorAt` in `'rgb'` | 63–69 | 0 |
-| `lookup` | about 2 | 1/255 per channel |
+| `lookup` at `e6bb1b4` (4096 samples along the bar, nearest) | about 2 | 1/255 at each mode's default scale; up to 5/255 on others |
+| `lookup` at `c86a3f7` | about 3.5 | 0 in sRGB, on every mode, theme and scale |
 
 In metric modes `colorOf` passes `maxVal` with a low end of 0. That equals `[colorMin, colorMax]` there, so one `along` covers both branches. Swap `colorStops` in `fillColorTriggers` for `rgbAt`.
 
@@ -153,6 +156,20 @@ The README's "Styling" section lists the rest (bar height, handle width, the sel
 ## Back to tk
 
 If anything is missing or awkward in tk-gradient, message the hccs-tk session rather than patching a local copy; fixes go in tk. Tell it too when this has landed (the commit and whether it's pushed), so it can record the adoption.
+
+## Outcome
+
+Done in jc-taxes `acdd63f` (branch `tk-gradient`, on top of `issue-3`), pinned at tk dist `c86a3f7`.
+
+- `gradient.ts` and `GradientEditor.tsx` are gone. `www/src/ramps.ts` holds the default ramps (the same colors, in hex, `space: 'rgb'`), `rampAt` for the modes that reuse the four hues at other values, and `cParam`: `rampCodec` around the `l` prefix. The theme context holds `customRamp: Ramp | null`; `MapView` picks the mode's default for the theme when it's `null`.
+- **Colors.** Against the old `interpolateColor`, on 100k values for every mode's ramp, both themes and all three scales: 0/255 difference at `c86a3f7`.
+- **Old links.** `value hex …`, `value:hex,…` and `l`-prefixed links read as their exact stops (e2e). Editing a stop writes `c` in today's form; ↺ clears `c` and the theme's localStorage entry (e2e). Presets go in `c` by name (`viridis`, `viridis_r`, `lviridis`), and a space goes first (`oklab 0 606060 …`) (e2e).
+- **Saved stops.** Theme toggles and color-by switches save and restore the custom ramp, checked in Chrome. There was no per-mode `c` save to carry over: a mode switch clears `c`, as before.
+- **Keyboard.** At `e6bb1b4` a handle's arrow keys also reached use-kbd's `window` listener, so one press moved a stop and panned the map. tk now stops propagation of the keys a handle uses. The e2e test checks that a `window` `keydown` listener doesn't see them; it failed at `e6bb1b4` and passes at `c86a3f7`. Held arrows don't pan the map in headless Chrome, so the test can't watch `v` instead.
+- **Touch** (Pixel 7 in Playwright, e2e): a handle drags, a tap on the bar adds a stop, and a vertical swipe across the bar leaves the stops alone. The settings panel has no max height, so it doesn't scroll; the swipe has nothing to scroll there. Each `touchMove` that moves a stop recolors the map, about 2.4 s in headless Chrome's software GL at the phone's pixel ratio, so the drag test moves 3 times.
+- **Year tween** (lot view, real data, 8 tweens, headless Chromium on the same machine): median frame interval 31.5–31.7 ms against 32.2–33.3 ms before, and script time 4.30–4.31 s against 4.28–4.44 s. No slower. (In Claude-in-Chrome's tab `requestAnimationFrame` didn't fire, so it couldn't be profiled there.)
+- **Also.** `MapView` now imports use-prms' `Param` type, which it used without importing. That removes 33 of `tsconfig.app.json`'s 52 lines of errors, some of which `Scale` would otherwise have inherited.
+- e2e: 47 pass against a build.
 
 [`tk-gradient`]: https://github.com/hudcostreets/tk/tree/main/js/packages/tk-gradient
 [README]: https://github.com/hudcostreets/tk/blob/main/js/packages/tk-gradient/README.md
