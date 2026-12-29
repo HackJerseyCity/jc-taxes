@@ -1,6 +1,6 @@
 outs:
-- md5: cdb56de9f6c6810d757fb704f2b8de77
-  size: 20639492
+- md5: d9091e0d5b3b459af9fac6155464d052
+  size: 21172294
   hash: md5
   path: payments.parquet
 meta:
@@ -9,6 +9,6 @@ meta:
     deps:
       hls/JerseyCity.parquet: 044cf4a58fb6872716f31fcc66469afa
     git_deps:
-      /src/jc_taxes/payments.py: 4e6c5c06120761bbcdef4bc94639cfbfc05d3070
+      /src/jc_taxes/payments.py: 6298c07b06afda3f0f01d923a3d1194b3b2fbd78
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
       /src/jc_taxes/hls.py: 46f69f3ccb817ecdfc4901fc5fef196440780a7d
