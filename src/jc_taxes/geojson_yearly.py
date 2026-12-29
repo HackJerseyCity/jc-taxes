@@ -185,7 +185,8 @@ def ward_splits(geoms: list, wards: gpd.GeoDataFrame) -> dict[int, dict[str, flo
     hits: dict[int, list[int]] = {}
     for i, j in zip(geom_idx, ward_idx):
         hits.setdefault(int(i), []).append(int(j))
-    project = lambda g: shapely.ops.transform(wgs84_to_njsp.transform, g)
+    # Projecting can leave a valid polygon self-touching; repair after.
+    project = lambda g: shapely.make_valid(shapely.ops.transform(wgs84_to_njsp.transform, g))
     wards_proj = [project(g) for g in wards.geometry.values]
     splits = {}
     for i, js in hits.items():
