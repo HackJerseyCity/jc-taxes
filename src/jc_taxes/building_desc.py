@@ -24,6 +24,12 @@ STORIES_RE = re.compile(r"^(\d+\.?\d*)S")
 UNITS_RE = re.compile(r"^(\d+)U")
 PARKING_RE = re.compile(r"(\d+)P$")
 GARAGES_RE = re.compile(r"^G(\d*)$")
+# Units anywhere in the description, for counts the token loop misses: after a prefix in the same token
+# ("D594U", "1C5U", "F6U", "B&F20U"), after a word and a period ("MISC.330U"), with a dash or an "H" between
+# the number and the U ("4S-B-D-4-U-H", "3&4S-FC-10H-U"). A digit or a digit-and-period before the number
+# means it is part of a longer number or a decimal, so "12U" is never read as "2U" and "1.5U" not as "5U".
+# "UNIT" and "URBAN" are words, not counts.
+ANY_UNITS_RE = re.compile(r"(?<!\d)(?<!\d\.)(\d{1,4})\s*-?H?-?U(?!NIT|RBAN)")
 
 # Construction patterns to check per token (longer first)
 CONSTRUCTION_MAP = {
@@ -123,6 +129,12 @@ def parse_building_desc(desc: str | None) -> dict:
             result["construction"] = "brick"
         elif tok == "F" and result["construction"] is None:
             result["construction"] = "frame"
+
+    # A unit count the token loop missed ("3S-F6U-G3-CONDO", "25-3S-D594U-H(1", "MISC.330U-142PK")
+    if result["units"] is None:
+        m = ANY_UNITS_RE.search(desc)
+        if m:
+            result["units"] = int(m.group(1))
 
     return result
 
