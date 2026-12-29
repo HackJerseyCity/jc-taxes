@@ -1,5 +1,5 @@
 outs:
-- md5: 7e274ce10283f9439d55b8787453c9f2
+- md5: 9103b9098064d28fa8aba2ac5824ec1c
   size: 486744
   hash: md5
   path: values-units-2017.bin
@@ -7,18 +7,18 @@ meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-units.geojson: 7ccb5608b90bb140664e234fd2052dbe
-      taxes-2016-units.geojson: 06adf3c2119554145878afb3749f4855
-      taxes-2017-units.geojson: 4cf6049d374907845385bfb62ff7951c
-      taxes-2018-units.geojson: cb664cd78d3b0da10e7fbe7e235d070e
-      taxes-2019-units.geojson: badf1e27afbcd694b1d5d3d8045101f7
-      taxes-2020-units.geojson: a908d9ce21c97a62c24c229f1d210667
-      taxes-2021-units.geojson: ea114ece0f36023a30fa9f81df9f2fd1
-      taxes-2022-units.geojson: ba0f92fda212f5d524e4e0535e0fc9bd
-      taxes-2023-units.geojson: b1dc546a983df34cd50944ab8ac10169
-      taxes-2024-units.geojson: 295d9cf6ff04754693b7cd9bf4e5fd42
-      taxes-2025-units.geojson: 0df947fe2df96a3c8bd9fbba86d38a6d
-      taxes-2026-units.geojson: 2eda6a4e340d86ac8a0f6ac60227f79f
+      taxes-2015-units.geojson: 879f91cf3d954f2bcd12fe779253b348
+      taxes-2016-units.geojson: 7451f131f261e320b5be89e6983c2487
+      taxes-2017-units.geojson: a40b82498d544b5961cb48da2ee0c984
+      taxes-2018-units.geojson: 374b392b09096eb6a4cdde572a4d2e66
+      taxes-2019-units.geojson: 2cb8a2209018ab8986d8087825d2e3b6
+      taxes-2020-units.geojson: c74965f6d35be81644b87528e586dd26
+      taxes-2021-units.geojson: 15cc56990468672de805b00df8bbc48c
+      taxes-2022-units.geojson: 4b70aeeabac465087f6fc6d4e4ea6d10
+      taxes-2023-units.geojson: 35f138da7bcaba6c5dea8b731dab5472
+      taxes-2024-units.geojson: 16c913a132a66d57b88bc4cac5de1de7
+      taxes-2025-units.geojson: 6293d6dbe05e4e5619b076364addcd57
+      taxes-2026-units.geojson: 9ad42ea6973d88972a4e7c0bffa1f9e7
     git_deps:
       /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a

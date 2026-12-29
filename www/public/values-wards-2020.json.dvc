@@ -1,5 +1,5 @@
 outs:
-- md5: 8c8a6738c77532f1eff9d22ad37fb508
+- md5: edc32e89610f3c3fc49d3b76df32622d
   size: 259
   hash: md5
   path: values-wards-2020.json
@@ -9,16 +9,16 @@ meta:
     deps:
       taxes-2015-wards.geojson: 87b78390c06c90ce981b7e47f0a35280
       taxes-2016-wards.geojson: cfaca8c52c45037f2e988ff979b76a12
-      taxes-2017-wards.geojson: c7e1765a0956281f85d10a73adbb89d7
-      taxes-2018-wards.geojson: 681708bc8e21a0145cd885b0bdd4ca65
-      taxes-2019-wards.geojson: 7a82ce155ffe8a22f61c450e1164396d
-      taxes-2020-wards.geojson: 689a91036261923ec5a09a9a67eac9fb
-      taxes-2021-wards.geojson: 0377ac1f0786d3b440aa96730b921202
-      taxes-2022-wards.geojson: ba0f4b8eeeb8af03fffd97d74daf9492
-      taxes-2023-wards.geojson: 06efa834eae6bd5c976cb218b7156662
-      taxes-2024-wards.geojson: 59c4c45c32a8f9c310d11fb5e2211e41
-      taxes-2025-wards.geojson: bd5d86ff0bcd1128426294b6a31153ab
-      taxes-2026-wards.geojson: 1828ea51be1156a0d771753a21f45471
+      taxes-2017-wards.geojson: 55d4dcbe20f145284734b39daa2e03e1
+      taxes-2018-wards.geojson: fef80312a439d4ec84a6d58a0331f1fc
+      taxes-2019-wards.geojson: 30819416425a08cfaef400cf4db2cdae
+      taxes-2020-wards.geojson: 9d465dc19a01e51749062166b91c9027
+      taxes-2021-wards.geojson: 83f80bc0056c14720a5da31b9756e6b5
+      taxes-2022-wards.geojson: f02e60113e0dfc63d78acde46b7dcab9
+      taxes-2023-wards.geojson: 978c359b803c48f51c17b5ec09662bb9
+      taxes-2024-wards.geojson: e9302b78b4d70425e79743af7af3f216
+      taxes-2025-wards.geojson: ff4fd4b8fe27d95b6baeb88f60589f86
+      taxes-2026-wards.geojson: 2755186e72d32c2d51f5100aab646769
     git_deps:
       /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a

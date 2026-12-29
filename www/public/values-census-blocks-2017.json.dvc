@@ -1,5 +1,5 @@
 outs:
-- md5: 6e9a4f39584f15be3ba6ab5cc38d6bce
+- md5: 417855da28e6405c55daad4a42e59865
   size: 37293
   hash: md5
   path: values-census-blocks-2017.json
@@ -9,16 +9,16 @@ meta:
     deps:
       taxes-2015-census-blocks.geojson: 2078becbc83fa0bab8abfdcd657d34fe
       taxes-2016-census-blocks.geojson: 2d560b0ba63a5c82cf908abad40ea1ba
-      taxes-2017-census-blocks.geojson: 4b8fe67fbce616c0064ae417db1a81e4
-      taxes-2018-census-blocks.geojson: 2ce6060eb7637f32b5026cf3e7223870
-      taxes-2019-census-blocks.geojson: 1d7c4063b14fad8865875ed0e5e59f15
-      taxes-2020-census-blocks.geojson: 15819910434850da83279d516cb2e8d4
-      taxes-2021-census-blocks.geojson: f5ea40105b4fa35349cd0f807ae655e9
-      taxes-2022-census-blocks.geojson: 85625a5b7e3a0731b35f2c70814a3f74
-      taxes-2023-census-blocks.geojson: 4f6abaf66e7d21cf1d11e3a666c3eaf2
-      taxes-2024-census-blocks.geojson: f361e3f33d9efbbf978e40adfcd42dac
-      taxes-2025-census-blocks.geojson: 310ae96e8fcfd957e5873e2933feb377
-      taxes-2026-census-blocks.geojson: 8fab8c0993a45697e9c372227015f712
+      taxes-2017-census-blocks.geojson: 8303f1678fe45437ec1e2e4c71ce3c77
+      taxes-2018-census-blocks.geojson: 8e8c99fb20cc261a7395406366c34f5e
+      taxes-2019-census-blocks.geojson: 3406bb567c787ec01f13d9ab8eda42c2
+      taxes-2020-census-blocks.geojson: 146b105282151531fac71759aa8b02ea
+      taxes-2021-census-blocks.geojson: 45d8b0df9c47b5a119659e558dbdaa7e
+      taxes-2022-census-blocks.geojson: 1e07f0edee62e9d594f46e80eb9cf8e3
+      taxes-2023-census-blocks.geojson: cad9c8d1c14cef4edeb72797cafd554b
+      taxes-2024-census-blocks.geojson: 7dd8cec73cb375e02643dd6642c053bb
+      taxes-2025-census-blocks.geojson: 3b0b5b3126641f90082e9a0cb9eb8914
+      taxes-2026-census-blocks.geojson: 8cf5a5ada797f7fad63937009ea76dee
     git_deps:
       /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a

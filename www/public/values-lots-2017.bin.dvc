@@ -1,5 +1,5 @@
 outs:
-- md5: 522833d8fc856d4e62539c8084602f09
+- md5: 672fd4cb5664c79446f8ef46241b2ac1
   size: 293144
   hash: md5
   path: values-lots-2017.bin
@@ -7,18 +7,18 @@ meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-lots.geojson: 9cc92b95273824b6a1dac1197cb1dc91
-      taxes-2016-lots.geojson: eedc9ea37a347edb58a4cbb8e2729a83
-      taxes-2017-lots.geojson: 4a46110f522d2a453cbe46e8c61c9d41
-      taxes-2018-lots.geojson: 7579f1dfb856facdb8184d827fb79d18
-      taxes-2019-lots.geojson: 3fbd28a80a3a8d8193a4cbefab9fb953
-      taxes-2020-lots.geojson: bd9a6499a6145337dfb203d609ff9870
-      taxes-2021-lots.geojson: ce2e81d3585c9a81b4a62ea51971f503
-      taxes-2022-lots.geojson: d44d806c08838f7eef9222775e69a1d4
-      taxes-2023-lots.geojson: 9012a6f5cd2a7918e8a372d725bdc276
-      taxes-2024-lots.geojson: c0540a511d8293116daaf337112a1670
-      taxes-2025-lots.geojson: def4e1a9ce9ecd7a16827b4cd33d1550
-      taxes-2026-lots.geojson: 823da863611501cd7e33e27e320cfc8e
+      taxes-2015-lots.geojson: 8b7dba70aa09e35832683cbbfedb597c
+      taxes-2016-lots.geojson: 72c70093395265d3a5d5bb9a608619c1
+      taxes-2017-lots.geojson: 0aaf392831134a80e6659d80c9562588
+      taxes-2018-lots.geojson: a737e2d88bf0c4c0a8d69434423b9304
+      taxes-2019-lots.geojson: f396386aec5846d0bcadab55b48fad11
+      taxes-2020-lots.geojson: 15373064a36fb4bedf625eb317302805
+      taxes-2021-lots.geojson: 28d0edc27f01ed6644c3203079daeb29
+      taxes-2022-lots.geojson: a3c70d2f6c65723c964d18fd047badf3
+      taxes-2023-lots.geojson: e7936a8221bda562d64f30dfccdb9f2e
+      taxes-2024-lots.geojson: a3f95637bbb6e5553d83c2fab6c4f6ac
+      taxes-2025-lots.geojson: abc08534bdb12b23c5711e8ac4767c72
+      taxes-2026-lots.geojson: 113255f3bffe7ee59004dc4f1c71ebff
     git_deps:
       /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
