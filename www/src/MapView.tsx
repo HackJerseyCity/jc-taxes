@@ -2605,6 +2605,13 @@ export default function MapView() {
                 Paid ({year}): ${info.paid.toLocaleString()}
               </div>
             )}
+            {Math.round(year) === YEAR_MAX && info.av_x ? (
+              <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                Exempt value ${info.av_x.toLocaleString()}
+                {info.statute ? ` (${info.statute}${info.pilot_end ? `, in-lieu payments through ${info.pilot_end.slice(0, 7)}` : ''})` : ''}
+                {info.billed_full ? ', billed in full' : ''}
+              </div>
+            ) : null}
             {Math.round(year) === YEAR_MAX && info.bill_ratio !== undefined && info.av ? (
               <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
                 <Tooltip content={<>

@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from jc_taxes.assessed import annotate, bill_ratios, is_taxable, load, norm_part, unit_key
+from jc_taxes.assessed import annotate, bill_ratios, exempt_terms, is_taxable, load, norm_part, unit_key
 
 
 def test_norm_part():
@@ -86,9 +86,41 @@ def test_annotate_lots_fold(records):
 
 
 def test_bill_ratios():
-    # Rate = median bill / av over billed taxable features = 0.02.
-    av = [100_000, 200_000, 300_000, 100_000, 50_000, None]
-    billed = [2_000.0, 4_000.0, 6_010.0, 500.0, 0.0, 900.0]
-    features = [{"properties": {"av": a} if a else {}} for a in av]
-    assert bill_ratios(features, billed) == {"rate": 0.02, "taxable": 5, "off": 1, "unbilled": 1}
-    assert [f["properties"].get("bill_ratio") for f in features] == [None, None, None, 0.25, 0.0, None]
+    # Rate = median bill / av over billed taxable features = 0.02. The last two
+    # carry exempt value but are billed on all of it (`billed_full`).
+    props = [
+        {"av": 100_000}, {"av": 200_000}, {"av": 300_000}, {"av": 100_000}, {"av": 50_000}, {},
+        {"av_x": 100_000}, {"av": 100_000, "av_x": 100_000},
+    ]
+    billed = [2_000.0, 4_000.0, 6_010.0, 500.0, 0.0, 900.0, 2_000.0, 4_000.0]
+    features = [{"properties": dict(pr)} for pr in props]
+    assert bill_ratios(features, billed) == {"rate": 0.02, "taxable": 6, "off": 1, "unbilled": 1, "billed_full": 2}
+    assert [{k: v for k, v in f["properties"].items() if k not in ("av", "av_x")} for f in features] == [
+        {}, {}, {}, {"bill_ratio": 0.25}, {"bill_ratio": 0.0}, {}, {"billed_full": True}, {"billed_full": True},
+    ]
+
+
+def test_exempt_terms(records, tmp_path):
+    rows = [
+        # key, class, statute, facility, start, end, net_value
+        ("10-2-C0003", "15F", "40A:21-5", "URBAN RENEWAL", "2008-07-01", "2028-06-30", 900_000),
+        ("10-2-C0004X", "15F", "40A:21-5", "URBAN RENEWAL", "2010-01-01", "2030-12-31", 100_000),
+        ("10-3-", "15C", "54:4-3.3", "VACANT LAND", None, None, 50_000),
+        ("10-1.01-", "15D", "54:4-3.6", "CHURCH", None, None, 10),
+    ]
+    path = tmp_path / "exempt.parquet"
+    pd.DataFrame(rows, columns=["key", "property_class", "statute", "facility", "start", "end", "net_value"]).to_parquet(path)
+    terms = exempt_terms(path)
+    assert terms == {
+        "10-2": {"statute": "40A:21-5", "pilot_end": "2030-12-31"},
+        "10-3": {"statute": "54:4-3.3"},
+        "10-1.01": {"statute": "54:4-3.6"},
+    }
+    # Folded list lot 10-1.01's terms land on map lot 10-1.
+    fs = [feat("10", "1"), feat("10", "2"), feat("10", "3")]
+    annotate("lot", fs, records, present={"10-1", "10-2", "10-3"}, terms=terms)
+    assert [{k: v for k, v in f["properties"].items() if k in ("statute", "pilot_end", "tax_lots")} for f in fs] == [
+        {"tax_lots": ["10-1.01"], "statute": "54:4-3.6"},
+        {"statute": "40A:21-5", "pilot_end": "2030-12-31"},
+        {"statute": "54:4-3.3"},
+    ]

@@ -673,3 +673,91 @@ def cmd_pull_blocks(muni: str, rate: str, limit: int, force: bool, start_block: 
         for db, e in failed[:5]:
             err(f"[modiv]   first failure: {db} → {e}")
         sys.exit(1)
+
+
+EXEMPT_FIELDS = {
+    "property_class": "property_class",
+    "statute_number": "statute",
+    "facility_name": "facility",
+    "initial_date_MMDDYY": "start",
+    "further_date_MMDDYY": "end",
+    "net_taxable_value": "net_value",
+}
+
+
+def exempt_path(muni_name: str) -> Path:
+    return MODIV_ROOT / "exempt" / f"{muni_name}.parquet"
+
+
+def exempt_records(payload: dict) -> list[dict]:
+    """A Rutgers block payload's class-15 (exempt / PILOT) records: `key`
+    (`block-lot-qual`, as `assessed.unit_key`) plus `EXEMPT_FIELDS`; owner and
+    other fields are dropped."""
+    rows = []
+    for rec in payload.values():
+        if not str(rec.get("property_class", "")).strip().upper().startswith("15"):
+            continue
+        block, lot, qual = (str(rec.get(f"property_id_{c}") or "").strip() for c in ("blk", "lot", "qualifier"))
+        row = {"key": f"{block}-{lot}-{qual}"}
+        for src, dst in EXEMPT_FIELDS.items():
+            v = str(rec.get(src) or "").strip()
+            row[dst] = v or None
+        row["net_value"] = int(float(row["net_value"])) if row["net_value"] else 0
+        rows.append(row)
+    return rows
+
+
+@modiv.command("exempt")
+@click.option("-l", "--limit", default=0, type=int, help="Fetch only the first N blocks (testing).")
+@click.option("-m", "--muni", type=click.Choice(sorted(MUNIS)), default="JerseyCity", show_default=True, help="Municipality")
+@click.option("-r", "--rate", default="0.8-1.5", show_default=True, help='Jitter window between requests, "MIN-MAX" seconds.')
+def cmd_exempt(limit: int, muni: str, rate: str):
+    """Exempt / PILOT terms per record, from Rutgers' MOD-IV API.
+
+    The Treasury file has no statute or PILOT dates; Rutgers' per-block detail
+    does (`statute_number`, `facility_name`, `initial_date` / `further_date`:
+    the in-lieu payments' start / end, per the MOD-IV manual's fields 53 / 54).
+    Fetches each block holding a class-15 record in the latest Treasury file
+    and writes those records' `EXEMPT_FIELDS` to `data/modiv/exempt/{muni}.parquet`.
+    """
+    import pandas as pd
+
+    from .assessed import LATEST_PATH, norm_part
+
+    m = get_muni(muni)
+    t = pd.read_parquet(LATEST_PATH, columns=["county_district", "block", "property_class"])
+    t = t[(t.county_district == m.mun_code) & t.property_class.fillna("").str.strip().str.startswith("15")]
+    blocks = sorted(set(t.block.map(norm_part)), key=lambda b: [float(p) for p in b.split(".")])
+    if limit:
+        blocks = blocks[:limit]
+    min_delay, max_delay = _parse_rate(rate)
+    err(f"[modiv] {muni}: {len(blocks)} blocks with class-15 records")
+    rows, failed = [], []
+    with httpx.Client(timeout=60.0) as client:
+        for i, block in enumerate(blocks, 1):
+            url = f"{MODIV_BASE}/api/v2/findByDbId/{m.mun_code}_{block}/"
+            for attempt in range(4):
+                try:
+                    resp = client.get(url)
+                    resp.raise_for_status()
+                    break
+                except httpx.HTTPError as e:
+                    if attempt == 3:
+                        failed.append(block)
+                        err(f"[modiv]   {block} FAILED: {e}")
+                    time.sleep(2 ** attempt * 5)
+            else:
+                continue
+            payload = resp.json().get("payload") or {}
+            rows += exempt_records(payload)
+            if i % 50 == 0 or i == len(blocks):
+                err(f"[modiv]   {i}/{len(blocks)} blocks, {len(rows):,} records")
+            time.sleep(random.uniform(min_delay, max_delay))
+    if failed:
+        raise click.ClickException(f"{len(failed)} blocks failed: {', '.join(failed[:10])}")
+    out = exempt_path(muni)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    df = pd.DataFrame(rows).drop_duplicates().sort_values("key").reset_index(drop=True)
+    df.to_parquet(out, index=False)
+    with_statute = df.statute.notna().sum()
+    err(f"wrote {out}: {len(df):,} class-15 records, {with_statute:,} with a statute")

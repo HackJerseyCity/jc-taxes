@@ -7,14 +7,17 @@ SHAs), so `dvx status` says what's stale and `dvx run <target>` rebuilds it.
     packed records, tax records, TIGER water, census,           │
     BHI registry, MOD-IV ───────────────────────────────────────┴─ taxes-{year}-{view}.geojson (×60)
         ├─ bundle: geom-* / values-* / ward-shapes-* (app data) + data/d1/parcels.sql
+        │    (lot / unit views also read MOD-IV and its exempt terms: MOD-IV ─ exempt)
         └─ data/d1/aggregates.sql (+ portfolios.json)
     portfolios.json ─ data/d1/portfolios.sql
     side effects: R2 `br/<md5>` copies (deploy/r2-br), D1 loads (deploy/{dev,prod}/d1)
 
 External inputs (county parcel layer, tax-record snapshots, TIGER water, MOD-IV)
 are plain DVX-tracked leaves; their refresh commands are in
-`specs/dvx-pipeline.md`. The packed HLS records are a fetch stage: `jct hls
-refresh` re-pulls every account (forced, in Batch).
+`specs/dvx-pipeline.md`. Fetch stages (no data deps, or only the MOD-IV file
+choosing what to fetch; run forced, in Batch): `jct hls refresh` re-pulls every
+packed HLS account, `jct bhi pull` the state's multiple-dwelling registry, `jct
+modiv exempt` Rutgers' exempt / PILOT terms.
 
 `jct pipeline write` (re)writes every stage's `.dvc` provenance. Outputs'
 recorded hashes are kept; only `meta.computation` changes.
@@ -46,6 +49,7 @@ LEAVES = (COUNTY, LEGACY, ENRICHED, TIGER, PORTFOLIOS, MODIV)
 
 HLS = "data/hls/JerseyCity.parquet"
 BHI = "data/bhi/JerseyCity.parquet"
+EXEMPT = "data/modiv/exempt/JerseyCity.parquet"
 PAYMENTS = "data/payments.parquet"
 COMBINED = "data/jc_parcels_combined.parquet"
 D1_PARCELS = "data/d1/parcels.sql"
@@ -76,6 +80,12 @@ def stages():
         deps=[],
         git_deps=code("bhi", "paths"),
     ))
+    # Exempt / PILOT terms per class-15 record, from Rutgers' MOD-IV API (`jct modiv exempt`; run with `-f`).
+    exempt = Artifact(EXEMPT, Computation(
+        cmd="python -m jc_taxes.cli modiv exempt",
+        deps=[modiv],
+        git_deps=code("modiv", "assessed", "paths"),
+    ))
     payments = Artifact(PAYMENTS, Computation(
         cmd="python -m jc_taxes.payments",
         deps=[hls],
@@ -102,7 +112,7 @@ def stages():
     # `jct bundle` writes every view's files in one run: co-outputs share the
     # cmd; each depends only on its own view's GeoJSONs.
     bundle_cmd = "python -m jc_taxes.cli bundle -n"
-    bundle_code = code("bundle", "stats", "paths", "assessed")
+    bundle_code = code("bundle", "stats", "paths", "assessed", "modiv")
 
     def bundled(path: str, deps: list) -> Artifact:
         return Artifact(path, Computation(cmd=bundle_cmd, deps=deps, git_deps=bundle_code))
@@ -110,7 +120,7 @@ def stages():
     bundle = []
     for view, suffix in VIEWS.items():
         deps = by_view[view]
-        geom_deps = [*deps, modiv] if view in ASSESSED_VIEWS else deps
+        geom_deps = [*deps, modiv, exempt] if view in ASSESSED_VIEWS else deps
         bundle.append(bundled(f"www/public/geom-{suffix}.geojson", geom_deps))
         if view in SMALL_VIEWS:
             bundle += [bundled(f"www/public/values-{suffix}-{y}.json", deps) for y in YEARS]
@@ -146,7 +156,7 @@ def stages():
         ))
         for env, db in (("dev", "jct-dev"), ("prod", "jct"))
     ]
-    return [hls, bhi, payments, combined, *all_geojson, *bundle, *d1_sql, r2_br, *d1_loads]
+    return [hls, bhi, exempt, payments, combined, *all_geojson, *bundle, *d1_sql, r2_br, *d1_loads]
 
 
 @click.group()
