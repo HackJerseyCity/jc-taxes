@@ -20,7 +20,7 @@ import { fit3d } from './fit3d'
 import FocusPicker, { type FocusOption } from './FocusPicker'
 import { HOOD_SLUGS, aggAlias, builtSinceParam, hoodParam, metricAlias, portfolioAlias, wardParam, yearParam } from './urlParams'
 import { ASSESSED_YEAR, BUILT_SINCE_MIN, builtSinceStats, builtSinceTest, pct } from './builtSince'
-import { WARDS, boundsOf, hoodsOf, parseRegion, regionLabel, regionTest } from './regions'
+import { WARDS, boundsOf, hoodsOf, parseRegion, regionLabel, regionTest, regionWeight } from './regions'
 import { useTouchPitch } from './useTouchPitch'
 import { useParcelSearch, type AddressHit } from './useParcelSearch'
 import { useTheme } from './theme'
@@ -1665,24 +1665,26 @@ export default function MapView() {
       if (p?.paid) cityPaid += p.paid
       if (p?.billed) cityBilled += p.billed
       if (focusTest && !focusTest(p)) continue
+      // A parcel crossing a focused ward's line counts by its share of the ward.
+      const w = activeRegion && p ? regionWeight(activeRegion, p) : 1
       count++
-      if (p?.paid) { paid += p.paid; withPaid++ }
-      if (p?.billed) billed += p.billed
-      if (p?.area_sqft) area += p.area_sqft
+      if (p?.paid) { paid += w * p.paid; withPaid++ }
+      if (p?.billed) billed += w * p.billed
+      if (p?.area_sqft) area += w * p.area_sqft
     }
     const yr = displayData[0]?.properties?.year ?? yearRounded
     const city = focusTest ? { count: displayData.length, paid: cityPaid, billed: cityBilled } : undefined
     return { count, paid, billed, area, withPaid, yr, city }
-  }, [displayData, yearRounded, focusTest])
+  }, [displayData, yearRounded, focusTest, activeRegion])
   const portfolioStats = useMemo(() => {
     if (!focusTest || !displayData) return null
     let count = 0, paid = 0
     for (const f of displayData) {
       const p = f.properties
-      if (focusTest(p)) { count++; paid += amountOf(p) }
+      if (focusTest(p)) { count++; paid += (activeRegion && p ? regionWeight(activeRegion, p) : 1) * amountOf(p) }
     }
     return { count, paid }
-  }, [focusTest, displayData])
+  }, [focusTest, displayData, activeRegion])
   const builtStats = useMemo(() => {
     if (!builtSince || !displayData) return null
     return builtSinceStats(displayData, builtSince, amountOf, regionFocusTest)

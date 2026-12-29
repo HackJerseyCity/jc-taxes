@@ -17,6 +17,7 @@ export type ParcelProperties = {
   billed_per_capita?: number
   geoid?: string
   ward?: string
+  ward_split?: Record<string, number>  // area fraction per ward, for features crossing a ward line
   hood?: string       // neighborhood (JC Open Data `jersey-city-neighborhoods`)
   council_person?: string
   population?: number

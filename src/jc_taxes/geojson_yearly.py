@@ -171,14 +171,48 @@ def load_improved_lots(data_dir: Path = DATA) -> set[str]:
     return set(df.loc[df["bldg_assmnt"].fillna(0) > 0, "join_key"].astype(str))
 
 
+WARD_SPLIT_MIN = 0.01
+
+
+def ward_splits(geoms: list, wards: gpd.GeoDataFrame) -> dict[int, dict[str, float]]:
+    """Index → `{ward: area fraction}` for geometries (WGS84) with more than
+    `WARD_SPLIT_MIN` of their in-ward area outside their largest ward. Areas are
+    in NJ State Plane; fractions are of the area inside any ward (a pier past
+    the ward map's shoreline splits by its in-ward part), rounded to 3 places."""
+    tree = shapely.STRtree(wards.geometry.values)
+    names = wards["ward"].tolist()
+    geom_idx, ward_idx = tree.query(geoms, predicate="intersects")
+    hits: dict[int, list[int]] = {}
+    for i, j in zip(geom_idx, ward_idx):
+        hits.setdefault(int(i), []).append(int(j))
+    project = lambda g: shapely.ops.transform(wgs84_to_njsp.transform, g)
+    wards_proj = [project(g) for g in wards.geometry.values]
+    splits = {}
+    for i, js in hits.items():
+        if len(js) < 2:
+            continue
+        g = project(shapely.make_valid(geoms[i]))
+        areas = {names[j]: g.intersection(wards_proj[j]).area for j in js}
+        total = sum(areas.values())
+        if total <= 0 or max(areas.values()) / total > 1 - WARD_SPLIT_MIN:
+            continue
+        splits[i] = {w: round(a / total, 3) for w, a in sorted(areas.items()) if a / total >= 0.001}
+    return splits
+
+
 def tag_regions(features: list[dict]) -> None:
     """Set `ward` and `hood` (neighborhood) on each feature, by its representative point.
 
     Features whose point falls outside every polygon (e.g. slivers past a boundary's
-    shoreline) are left untagged.
+    shoreline) are left untagged. A feature crossing a ward line (`ward_splits`)
+    also gets `ward_split`, `{ward: area fraction}`: ward-focus totals weight it
+    by that (`aggregates`, the app's region focus) instead of counting all of it
+    in `ward`.
     """
-    pts = [shapely.geometry.shape(f["geometry"]).representative_point() for f in features]
-    for gdf, col in ((load_jc_wards(), "ward"), (load_jc_neighborhoods(), "hood")):
+    geoms = [shapely.geometry.shape(f["geometry"]) for f in features]
+    pts = [g.representative_point() for g in geoms]
+    wards = load_jc_wards()
+    for gdf, col in ((wards, "ward"), (load_jc_neighborhoods(), "hood")):
         tree = shapely.STRtree(gdf.geometry.values)
         names = gdf[col].tolist()
         pt_idx, poly_idx = tree.query(pts, predicate="within")
@@ -189,6 +223,10 @@ def tag_regions(features: list[dict]) -> None:
             tagged.add(i)
             features[i]["properties"][col] = names[j]
         err(f"  Tagged {len(tagged):,}/{len(features):,} features with `{col}`")
+    splits = ward_splits(geoms, wards)
+    for i, split in splits.items():
+        features[i]["properties"]["ward_split"] = split
+    err(f"  {len(splits):,} features cross a ward line (`ward_split`)")
 
 
 def load_unit_sqft(data_dir: Path = DATA) -> dict[str, int]:

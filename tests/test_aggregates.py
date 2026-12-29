@@ -1,4 +1,4 @@
-from jc_taxes.aggregates import portfolio_predicate, prop_equals, view_rows
+from jc_taxes.aggregates import portfolio_predicate, prop_equals, view_rows, ward_weight
 
 
 def feat(**pr):
@@ -29,6 +29,16 @@ def test_view_rows_paid_year():
         ("unit", "ward:A", 2025, 2, 1400.0, 1400.0, 1500.0, 0.5, 900.0, None),
         ("unit", "hood:X", 2025, 2, 1400.0, 1400.0, 1500.0, 0.5, 900.0, None),
         # ward:C has no members → no row.
+    ]
+
+
+def test_view_rows_ward_split():
+    # Lot 200-1 crosses into ward A: 25% of its totals count there, 75% in B.
+    feats = [*FEATS[:2], feat(**{**FEATS[2]["properties"], "ward_split": {"A": 0.25, "B": 0.75}}), FEATS[3]]
+    focuses = {f"ward:{w}": ward_weight(w) for w in "ABC"}
+    assert view_rows("unit", 2025, feats, focuses) == [
+        ("unit", "ward:A", 2025, 3, 1425.0, 1425.0, 1575.0, 0.5, 900.0, None),
+        ("unit", "ward:B", 2025, 2, 125.0, 125.0, 275.0, 0.0625, 100.0, None),
     ]
 
 
