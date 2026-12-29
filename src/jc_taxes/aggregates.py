@@ -23,7 +23,7 @@ from .stats import AGG_SUFFIX, DEFAULT_PORTFOLIOS, _load_geojson, _load_portfoli
 
 YEARS = list(range(2015, 2027))
 # Years shown by amount billed (payments still coming in): `BILLED_YEARS` in MapView.tsx.
-BILLED_YEARS = {2026}
+BILLED_YEARS: set[int] = set()
 # `MIN_SCALE_AREA_SQFT` in MapView.tsx.
 MIN_SCALE_AREA_SQFT = 500
 BLOCK_GRANULAR = {"block", "ward", "census-block"}

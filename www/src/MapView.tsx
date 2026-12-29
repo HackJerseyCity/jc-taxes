@@ -389,7 +389,8 @@ function metricField(metric: string): 'paid_per_sqft' | 'paid_per_capita' | 'pai
 }
 // Years whose payments are still coming in (final-quarter bills not yet due):
 // shown by amount BILLED, with a caveat, rather than a misleadingly low paid.
-const BILLED_YEARS = new Set([2026])
+// None at present: 2026's paid/billed is 1.007 as of the 2026-12-29 HLS pull.
+const BILLED_YEARS = new Set<number>()
 const YEAR_TWEEN_MS = 450
 interface YearTween { from: number, to: number, t: number, fromMax: number }
 const isBilledYear = (y: number | undefined) => y != null && BILLED_YEARS.has(Math.round(y))

@@ -1,3 +1,4 @@
+from jc_taxes import aggregates
 from jc_taxes.aggregates import portfolio_predicate, prop_equals, view_rows, ward_weight
 
 
@@ -42,7 +43,8 @@ def test_view_rows_ward_split():
     ]
 
 
-def test_view_rows_billed_year():
+def test_view_rows_billed_year(monkeypatch):
+    monkeypatch.setattr(aggregates, "BILLED_YEARS", {2026})
     assert view_rows("unit", 2026, FEATS, {"": None}) == [
         ("unit", "", 2026, 4, 1850.0, 1550.0, 1850.0, 0.6, 900.0, None),
     ]
