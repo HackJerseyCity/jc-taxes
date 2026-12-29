@@ -2608,11 +2608,21 @@ export default function MapView() {
               </div>
             )}
             {Math.round(year) === YEAR_MAX && (info.av_x || info.statute) ? (() => {
-              const terms = [info.statute, info.pilot_end && `in-lieu payments through ${info.pilot_end.slice(0, 7)}`].filter(Boolean).join(', ')
+              const terms = [info.statute && `N.J.S.A. ${info.statute}`, info.pilot_end && `in-lieu payments through ${info.pilot_end.slice(0, 7)}`].filter(Boolean).join(', ')
               const text = info.av_x ? `Exempt value $${info.av_x.toLocaleString()}${terms ? ` (${terms})` : ''}` : terms
               return (
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                  {text}{info.billed_full ? ', billed in full' : ''}
+                  <Tooltip content={<>
+                    Statute and in-lieu payment dates from the state's MOD-IV assessment
+                    records. 40A:20: long-term exemption (PILOT; an urban renewal entity
+                    pays a service charge instead of taxes). 40A:21: five-year exemption /
+                    abatement. 54:4-3.3: public property. 54:4-3.6: charitable, religious,
+                    educational and hospital property.
+                  </>}>
+                    <span style={{ borderBottom: '1px dotted var(--text-secondary)', cursor: 'help' }}>
+                      {text}{info.billed_full ? ', billed in full' : ''}
+                    </span>
+                  </Tooltip>
                 </div>
               )
             })() : null}
