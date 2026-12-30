@@ -625,6 +625,24 @@ test.describe('Color gradient', () => {
     expect(await keys()).toEqual(['ArrowLeft'])
   })
 
+  test("an arrow key on the color picker's Hue changes the stop's color, and doesn't reach the map's shortcuts", async ({ page }) => {
+    await mockGeoJSON(page)
+    await page.goto('/')
+    await waitForLoad(page)
+    await page.locator('.tk-gr-handle').nth(1).focus()
+    await page.getByRole('button', { name: 'Stop color, #ff0000', exact: true }).click()
+    const hue = page.getByRole('slider', { name: 'Hue', exact: true })
+    await hue.focus()
+    await page.evaluate(() => {
+      const w = window as unknown as { keys: string[] }
+      w.keys = []
+      addEventListener('keydown', e => w.keys.push(e.key))
+    })
+    await page.keyboard.press('ArrowRight')
+    await expect.poll(() => cOf(page)).toBe('0 606060 3.8 fc1900 9.9 ffd91a 92.6 00ff00')
+    expect(await page.evaluate(() => (window as unknown as { keys: string[] }).keys)).toEqual([])
+  })
+
   test("↺ clears `c` and the theme's saved ramp", async ({ page }) => {
     await mockGeoJSON(page)
     await page.addInitScript(() => localStorage.setItem('jc-taxes-stops-dark', '0 606060 50 00ff00'))

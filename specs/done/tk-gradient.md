@@ -19,11 +19,13 @@ path already uses it for its by-month year colors. Adopting it deletes both file
 In `www/package.json`, both at the same tk dist commit (pin every tk package together):
 
 ```json
-"tk-gradient": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-gradient",
-"tk-tooltip": "github:hudcostreets/tk#c86a3f7298047ab7bc048a261e19ead9246ea768&path:/js/packages/tk-tooltip"
+"tk-gradient": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-gradient",
+"tk-tooltip": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-tooltip"
 ```
 
 The spec first pinned `e6bb1b4`. Adopting it turned up three things, which tk fixed in `9ab7241` (dist `c86a3f7`): see "Outcome".
+
+The pin then moved to dist `cb57413` (tk `2783f91`), for tk-gradient's in-page color picker: see "Outcome".
 
 Then import `tk-gradient/style.css` and `tk-tooltip/style.css` once (e.g. in `main.tsx`). tk-tooltip depends on `@floating-ui/react`, which jc-taxes already has.
 
@@ -170,6 +172,11 @@ Done in jc-taxes `acdd63f` (branch `tk-gradient`, on top of `issue-3`), pinned a
 - **Year tween** (lot view, real data, 8 tweens, headless Chromium on the same machine): median frame interval 31.5–31.7 ms against 32.2–33.3 ms before, and script time 4.30–4.31 s against 4.28–4.44 s. No slower. (In Claude-in-Chrome's tab `requestAnimationFrame` didn't fire, so it couldn't be profiled there.)
 - **Also.** `MapView` now imports use-prms' `Param` type, which it used without importing. That removes 33 of `tsconfig.app.json`'s 52 lines of errors, some of which `Scale` would otherwise have inherited.
 - e2e: 47 pass against a build.
+- **Color picker** (dist `cb57413`). The selected stop's swatch opens tk's in-page OKLCH picker in place of `<input type="color">`: Lightness, Chroma and Hue sliders, a Hex field, an eyedropper on desktop Chromium, and the ramp's other colors as swatches. It previews live, including on Android, where the native dialog sent nothing until Set. Nothing changed in jc-taxes' code.
+  - At dist `9167478` the picker's sliders let their arrow keys through to use-kbd, so one press on Hue panned the map. tk now stops them as it does for the handles. A new e2e test presses ArrowRight on Hue: the stop goes from `#ff0000` to `#fc1900`, and a `window` listener sees nothing. It failed at `9167478` and passes at `cb57413`.
+  - On a Pixel 7 (Playwright), tapping the swatch no longer leaves its tooltip up; tk's button tips are now mouse-only.
+  - Colors: still 0/255 against the old `interpolateColor` at `cb57413`.
+  - Gradient e2e: 11 pass. At a load average of about 20, some timed out at 30 s on both pins. Back to back, the four slowest took 10–15 s at `9167478` and 17–18 s at `c86a3f7`.
 
 [`tk-gradient`]: https://github.com/hudcostreets/tk/tree/main/js/packages/tk-gradient
 [README]: https://github.com/hudcostreets/tk/blob/main/js/packages/tk-gradient/README.md
