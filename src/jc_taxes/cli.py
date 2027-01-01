@@ -12,9 +12,11 @@ from utz import err
 from .api import HLSClient
 from .dlgs import dlgs
 from .modiv import modiv
+from .bhi import bhi
 from .pilots import pilots
 from .r2 import r2
 from .stats import stats
+from .story import story
 from .aggregates import aggregates
 from .assessed import assessed
 from .bundle import bundle
@@ -44,9 +46,11 @@ def main():
 
 main.add_command(dlgs)
 main.add_command(modiv)
+main.add_command(bhi)
 main.add_command(pilots)
 main.add_command(r2)
 main.add_command(stats)
+main.add_command(story)
 main.add_command(aggregates)
 main.add_command(assessed)
 main.add_command(bundle)

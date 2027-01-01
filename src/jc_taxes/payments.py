@@ -9,16 +9,33 @@ from utz import err
 from .hls import iter_records, packed_path
 from .paths import DATA, MUNIS
 
+# HLS `TransCode`s of property tax and in-lieu (PILOT / abatement) charges: the
+# only rows `Billed` / `Paid` count. JC: 10-15 property tax (incl. added, omitted,
+# rollback); 23-29 and 33-96, in-lieu charges (one code per abatement agreement,
+# C138 county / admin charges, and 86-96: PILOT fees, true-ups, settlements,
+# excess profits). Not counted: SID assessments (16-22), JCMUA sewer / water /
+# solid waste (30-32), and 8 / 97+: hotel occupancy tax, affordable-housing
+# contributions, prepayments, lot cleaning, tax-sale costs, and fees. `jct hls
+# codes` lists every code's descriptions and amounts. Other munis' codes differ,
+# and aren't classified: every row counts.
+TAX_CODES = {
+    "JerseyCity": frozenset(range(10, 16)) | frozenset(range(23, 97)) - {30, 31, 32},
+}
+
 
 def extract_payments(
     packed: Path,
     output: Path,
+    tax_codes: frozenset[int] | None = None,
 ) -> pd.DataFrame:
     """
     Extract yearly payment totals from the packed HLS records (`jct hls pack`).
 
     Returns DataFrame with columns:
         AccountNumber, Block, Lot, Qualifier, Year, Billed, Paid
+
+    `Billed` / `Paid` sum the account's rows under `tax_codes` (`TAX_CODES`), or
+    every row if it's None.
     """
     err(f"Processing {packed}...")
 
@@ -41,7 +58,7 @@ def extract_payments(
         by_year: dict[int, dict] = {}
         for d in details:
             year = d.get("TaxYear")
-            if not year:
+            if not year or (tax_codes is not None and d.get("TransCode") not in tax_codes):
                 continue
             if year not in by_year:
                 by_year[year] = {"billed": 0.0, "paid": 0.0}
@@ -82,7 +99,7 @@ def main(muni: str, input_path: str, output: str):
     else:
         # JC keeps the legacy unsuffixed path; other munis get muni-suffixed
         out = DATA / "payments.parquet" if muni == "JerseyCity" else DATA / f"payments.{muni}.parquet"
-    extract_payments(packed, out)
+    extract_payments(packed, out, TAX_CODES.get(muni))
 
 
 if __name__ == "__main__":

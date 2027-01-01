@@ -77,7 +77,6 @@ const REVIEW_VIEWS: [string, string][] = [
   ['Newport portfolio', 'pf=newport&y=25'],
   ['Ward E, lots', 'agg=lot&w=e&y=25'],
   ['Namdar portfolio', 'pf=namdar&y=25'],
-  ['Citywide, 2026 (billed)', 'agg=lot&y=26'],
 ]
 const REVIEW_LAYOUTS: [string, string][] = [
   ['a', 'Text only (current)'],

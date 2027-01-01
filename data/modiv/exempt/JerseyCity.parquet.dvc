@@ -1,0 +1,14 @@
+meta:
+  computation:
+    cmd: python -m jc_taxes.cli modiv exempt
+    deps:
+      /data/modiv/treasury/2026.parquet: d62c19693490353e26f268e0ec20b2d1
+    git_deps:
+      /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
+    side_effect: false
+outs:
+- md5: 3d6b227d77c9f9b534141030d77df0d9
+  size: 150917
+  hash: md5
+  path: JerseyCity.parquet

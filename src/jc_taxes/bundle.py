@@ -53,7 +53,7 @@ PER_YEAR_DETAILS = {"owner"}
 ASSESSED_VIEWS = {"lot", "unit"}
 # Moved from the geometry to D1 `parcels` (lot / unit views): only the tooltip
 # and search use them. (`yr_built` stays: color-by-year-built needs it for every parcel.)
-DETAIL_PROPS = ("addr", "bldg_desc", "stories", "units", "bldg_sqft")
+DETAIL_PROPS = ("addr", "bldg_desc", "stories", "units", "proposed_units", "bldg_sqft")
 EDGE = ROOT / "edge"
 DEFAULT_SQL = D1_SQL / "parcels.sql"
 COORD_DECIMALS = 6
@@ -234,7 +234,7 @@ def _sql(v) -> str:
 def bundle(cache_dir: Path | None, db: str, modiv_path: Path, local: bool, dry_run: bool, out_dir: Path, views: tuple[str, ...]):
     """Write per-view geometry + all-years values; load owner history into D1."""
     stmts = []
-    records = None
+    records = terms = None
     for view in views or tuple(VIEWS):
         suffix = VIEWS[view]
         per_year = {y: _load_geojson(view, y, cache_dir, force=False)["features"] for y in YEARS}
@@ -242,8 +242,21 @@ def bundle(cache_dir: Path | None, db: str, modiv_path: Path, local: bool, dry_r
         if view in ASSESSED_VIEWS:
             if records is None:
                 records = assessed.load(modiv_path)
-            st = assessed.annotate(view, geom["features"], records)
+            if terms is None:
+                from .modiv import exempt_path
+                terms = assessed.exempt_terms(exempt_path("JerseyCity"))
+            present = {f"{f['properties']['block']}-{f['properties']['lot']}" for f in per_year[assessed.LATEST]}
+            st = assessed.annotate(view, geom["features"], records, present, terms)
             err(f"{view}: {st['matched']:,}/{st['features']:,} features matched MOD-IV ({modiv_path.name}); yr_built filled on {st['yr_filled']:,}")
+            if view == "lot":
+                err(f"{view}: {st['folded']:,} list lots folded into map lots; {st['off_list']:,} {assessed.LATEST} map lots off the list")
+            y = values["years"].index(assessed.LATEST)
+            billed = [
+                0 if p == INACTIVE else (p + r) / 100
+                for p, r in zip(values["paid"][y], values["billed_minus_paid"][y])
+            ]
+            st = assessed.bill_ratios(geom["features"], billed)
+            err(f"{view}: {assessed.LATEST} rate {st['rate']:.5f}; of {st['taxable']:,} taxable, {st['off']:,} billed off value × rate, {st['unbilled']:,} unbilled; {st['billed_full']:,} with exempt value billed in full")
         dump = lambda o: (json.dumps(o, separators=(",", ":")) + "\n").encode()
         outputs = [(f"geom-{suffix}.geojson", dump(geom))]
         if view in SMALL_VIEWS:

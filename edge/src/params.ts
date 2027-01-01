@@ -9,7 +9,7 @@ export const METRICS = ['per_sqft', 'per_capita', 'total'] as const
 export const MIN_YEAR = 2015
 export const MAX_YEAR = 2026
 /** Years shown by amount billed (payments still coming in): `BILLED_YEARS` in MapView.tsx. */
-export const BILLED_YEARS = new Set([2026])
+export const BILLED_YEARS = new Set<number>()
 export const LAYOUTS = ['a', 'b', 'c', 'd'] as const
 export type Layout = (typeof LAYOUTS)[number]
 export const DEFAULT_LAYOUT: Layout = 'd'

@@ -23,7 +23,7 @@ from .stats import AGG_SUFFIX, DEFAULT_PORTFOLIOS, _load_geojson, _load_portfoli
 
 YEARS = list(range(2015, 2027))
 # Years shown by amount billed (payments still coming in): `BILLED_YEARS` in MapView.tsx.
-BILLED_YEARS = {2026}
+BILLED_YEARS: set[int] = set()
 # `MIN_SCALE_AREA_SQFT` in MapView.tsx.
 MIN_SCALE_AREA_SQFT = 500
 BLOCK_GRANULAR = {"block", "ward", "census-block"}
@@ -51,6 +51,17 @@ def prop_equals(k: str, v: str):
     return lambda pr: pr.get(k) == v
 
 
+def ward_weight(w: str):
+    """`regionWeight` in regions.ts: a feature's share of ward `w`, its
+    `ward_split` fraction if it crosses a ward line, else 1 / 0 by `ward`."""
+    def weight(pr: dict) -> float:
+        split = pr.get("ward_split")
+        if split:
+            return split.get(w, 0)
+        return float(pr.get("ward") == w)
+    return weight
+
+
 def _s(pr: dict, k: str) -> str:
     v = pr.get(k)
     return "" if v is None else str(v)
@@ -73,11 +84,14 @@ def view_rows(view: str, year: int, features: list[dict], focuses: dict) -> list
         mx_sqft = mx_total = mx_capita = 0.0
         for f in features:
             pr = f["properties"]
-            if test is not None and not test(pr):
+            # A focus test is a predicate, or a weight (`ward_weight`): a member's
+            # share of its totals. Maxima are of whole members.
+            w = 1 if test is None else float(test(pr))
+            if not w:
                 continue
             count += 1
-            paid += pr.get("paid") or 0
-            bil += pr.get("billed") or 0
+            paid += w * (pr.get("paid") or 0)
+            bil += w * (pr.get("billed") or 0)
             # `scalesHeight` in MapView.tsx: per-sqft ignores slivers.
             if (pr.get("area_sqft") or 0) >= MIN_SCALE_AREA_SQFT:
                 mx_sqft = max(mx_sqft, _metric(pr, "paid_per_sqft", billed))
@@ -119,7 +133,7 @@ def aggregates(cache_dir: Path | None, db: str, local: bool, dry_run: bool, out:
         bg = view in BLOCK_GRANULAR
         fixed = {"": None}
         fixed.update({f"pf:{p['key']}": portfolio_predicate(p, bg) for p in portfolios})
-        fixed.update({f"ward:{w}": prop_equals("ward", w) for w in WARDS})
+        fixed.update({f"ward:{w}": ward_weight(w) for w in WARDS})
         stmts.append(f"DELETE FROM aggregates WHERE view = {_sql_value(view)};")
         for year in YEARS:
             feats = _load_geojson(view, year, cache_dir, force=False)["features"]

@@ -1,0 +1,11 @@
+outs:
+- md5: 1bfc28c72a8d5f6181f6424485849ea5
+  size: 537093
+  hash: md5
+  path: JerseyCity.parquet
+meta:
+  computation:
+    cmd: python -m jc_taxes.cli bhi pull
+    git_deps:
+      /src/jc_taxes/bhi.py: 29fd962f2de7fd5b7cacc93cce6a88ef8f1e4c66
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492

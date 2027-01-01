@@ -11,6 +11,7 @@ interface ParcelDetails {
   bldg_desc: string | null
   stories: number | null
   units: number | null
+  proposed_units: number | null
   bldg_sqft: number | null
   lng: number
   lat: number
@@ -52,6 +53,7 @@ export function useParcelDetails(view: string, id: string | null, year: number, 
   if (d.bldg_desc) out.bldg_desc = d.bldg_desc
   if (d.stories) out.stories = d.stories
   if (d.units) out.units = d.units
+  if (d.proposed_units) out.proposed_units = d.proposed_units
   if (d.bldg_sqft) out.bldg_sqft = d.bldg_sqft
   return out
 }

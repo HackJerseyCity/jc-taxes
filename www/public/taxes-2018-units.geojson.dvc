@@ -1,6 +1,6 @@
 outs:
-- md5: 2eb93eb9aa19f963317bc327204a9a99
-  size: 41715106
+- md5: b49e8f890affaca8f6fd3806bb0ded04
+  size: 42052938
   hash: md5
   path: taxes-2018-units.geojson
 meta:
@@ -8,15 +8,18 @@ meta:
     cmd: python -m jc_taxes.geojson_yearly -y 2018 -a unit
     deps:
       /data/jc_parcels_combined.parquet: 41c2ed6e654b3c1bc3d6657920c0bfbd
-      /data/payments.parquet: edc8bfaaa22d5684ba175b75259b9510
+      /data/payments.parquet: 585bdad9db921f45bb1e565fd7f9b028
       /data/taxrecords_enriched.parquet: 74f0564aa6b17d78eacec63cc20ef8b4
       /data/tiger/tl_2023_34017_areawater.zip: 1c4a0dfba56851b970472ac5418eb86f
-      /data/hls/JerseyCity.parquet: 44894a2aca12fa7fca3000e68c37be5c
+      /data/hls/JerseyCity.parquet: 044cf4a58fb6872716f31fcc66469afa
+      /data/bhi/JerseyCity.parquet: 1bfc28c72a8d5f6181f6424485849ea5
+      /data/modiv/treasury/2026.parquet: d62c19693490353e26f268e0ec20b2d1
     git_deps:
-      /src/jc_taxes/geojson_yearly.py: d74127deaffafac39e22e90387413e5db99f9902
+      /src/jc_taxes/geojson_yearly.py: c7705307d0679cb41bc379ec52cd6aa2a5ca48a1
       /src/jc_taxes/census.py: b51ccc72946879c06eb83aaff221a566e2a052a8
       /src/jc_taxes/coastline.py: 52323f726d335eca36b1898356bbffb9f1de9a9c
-      /src/jc_taxes/building_desc.py: 94d69b2a971735c991bb5899f1cba264138d4b95
-      /src/jc_taxes/paths.py: 8abac51b79a1fa480342bb60dfc81d200a00938b
+      /src/jc_taxes/building_desc.py: 530ef4867a20492eff5c3f929f45805e5d18b710
+      /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
       /census: 4ec46076ca43c4b24296079772fe6d4ec6135245
-      /src/jc_taxes/hls.py: 3e1d1b125e4077999b1a51e95426404840f03d0a
+      /src/jc_taxes/hls.py: bc808958bcbef77d641a1f75cb145cdb5f261148
+      /src/jc_taxes/bhi.py: 29fd962f2de7fd5b7cacc93cce6a88ef8f1e4c66

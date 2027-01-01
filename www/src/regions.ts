@@ -1,7 +1,9 @@
 import type { ParcelFeature, ParcelProperties } from './types'
 
 // Geographic focus (`rg` param): `ward:E` or `hood:Hamilton Park`. Features carry
-// `ward` / `hood` properties (tagged in the pipeline by representative point).
+// `ward` / `hood` properties (tagged in the pipeline by representative point);
+// one crossing a ward line also carries `ward_split` (`{ward: area fraction}`),
+// and is a member of each ward it overlaps, counted by its fraction.
 export type RegionKind = 'ward' | 'hood'
 export interface Region { kind: RegionKind; name: string }
 
@@ -20,8 +22,13 @@ export const regionKey = (r: Region) => `${r.kind}:${r.name}`
 
 export const regionLabel = (r: Region) => r.kind === 'ward' ? `Ward ${r.name}` : r.name
 
+export function regionWeight(r: Region, p: ParcelProperties): number {
+  if (r.kind === 'ward' && p.ward_split) return p.ward_split[r.name] ?? 0
+  return p[r.kind] === r.name ? 1 : 0
+}
+
 export function regionTest(r: Region, p: ParcelProperties): boolean {
-  return p[r.kind] === r.name
+  return regionWeight(r, p) > 0
 }
 
 // Sorted distinct neighborhood names present in a feature set.

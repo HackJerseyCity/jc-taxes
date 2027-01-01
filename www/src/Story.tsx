@@ -4,19 +4,20 @@ import { Link } from 'react-router-dom'
 // live map (jct.rbw.sh) with its camera + settings. Complements the levy /
 // PILOT explainer at /about.
 //
-// Figures are taxes paid (HLS billing ledger), computed from the published
-// per-year GeoJSONs; shares are of the citywide total for the same year.
+// Figures are taxes paid (HLS billing ledger: property tax and in-lieu
+// payments), from the published per-year GeoJSONs via `jct story`; shares are
+// of the citywide total for the same year.
 
 const MAP = 'https://jct.rbw.sh/'
 
 // 2025 "paid" totals by ward ($M), from taxes-2025-wards.geojson.
 const WARDS: { ward: string, paid: number }[] = [
-  { ward: 'E', paid: 417.5 },
-  { ward: 'D', paid: 199.1 },
-  { ward: 'F', paid: 196.7 },
-  { ward: 'C', paid: 176.8 },
-  { ward: 'A', paid: 128.4 },
-  { ward: 'B', paid: 112.7 },
+  { ward: 'E', paid: 403.4 },
+  { ward: 'D', paid: 198.0 },
+  { ward: 'F', paid: 194.2 },
+  { ward: 'C', paid: 175.1 },
+  { ward: 'A', paid: 127.4 },
+  { ward: 'B', paid: 111.5 },
 ]
 const WARD_MAX = Math.max(...WARDS.map(w => w.paid))
 
@@ -60,8 +61,8 @@ export default function Story() {
         <p className="story-tag">
           Per-account billing and payment history for ~70k accounts (2015–2025),
           scraped from the city's HLS tax portal and joined to NJGIN parcel
-          geometry. Figures are taxes paid; citywide 2025 total: <strong>$1.231B</strong>,
-          up from $589.7M in 2015 (×2.09).
+          geometry. Figures are property tax and in-lieu (PILOT) payments; citywide 2025
+          total: <strong>$1.210B</strong>, up from $574.8M in 2015 (×2.10).
         </p>
         <div className="story-hero-ctas">
           <a className="story-cta" href={MAP} target="_blank" rel="noopener noreferrer">
@@ -74,8 +75,8 @@ export default function Story() {
       </header>
 
       <View
-        title="99 Hudson St: 1.35% of the city's taxes on one lot"
-        stat="$16.59M"
+        title="99 Hudson St: 1.37% of the city's taxes on one lot"
+        stat="$16.58M"
         statLabel="2025 · 787 units · 76.5k sqft lot · $217/sqft"
         img="/story/99hudson.png"
         imgAlt="99 Hudson St selected in the lot view, extruded by tax paid per sqft"
@@ -89,7 +90,7 @@ export default function Story() {
 
       <View
         title="Newport: 9.3% of citywide taxes"
-        stat="$115.1M"
+        stat="$112.6M"
         statLabel="2025 · 6 waterfront tax blocks · mall, offices, ~4,900 condos"
         img="/story/newport.png"
         imgAlt="Newport's six tax blocks highlighted; rest of the city dimmed"
@@ -97,23 +98,23 @@ export default function Story() {
         flip
       >
         <p>
-          $57.0M (2015) → $66.5M (2018) → $115.1M (2025). Share of the city total
-          held at 9–10% throughout. The 2021–23 step (+$35M) coincides with PILOT
+          $53.8M (2015) → $63.6M (2018) → $112.6M (2025). Share of the city total
+          held at 8.8–9.7% throughout. The 2021–23 step (+$34M) coincides with PILOT
           expirations and reassessment; parcel count is flat (~1,385). Totals
           include PILOT service charges billed through HLS.
         </p>
       </View>
 
       <View
-        title="Harborside (block 11603): 6.7%"
-        stat="$82.5M"
-        statLabel="2025 · Second St / Marin Blvd / Hudson St · 3.4M sqft"
+        title="Harborside (block 11603): 6.3%"
+        stat="$76.7M"
+        statLabel="2025 · Second St / Marin Blvd / Hudson St · 3.5M sqft"
         img="/story/harborside.png"
         imgAlt="Block 11603 (Harborside) selected in the block view"
         href={`${MAP}?v=40.7165-74.0370+13.9+45-25&agg=block&sel=11603`}
       >
         <p>
-          $40.9M (2015) → $55.9M (2018) → $82.5M (2025). $23.53/sqft over the
+          $38.9M (2015) → $51.5M (2018) → $76.7M (2025). $21.89/sqft over the
           whole superblock.
         </p>
       </View>
@@ -130,8 +131,8 @@ export default function Story() {
         <div className="story-view-body">
           <h2 className="story-view-h">Ward E &gt; any two other wards combined</h2>
           <div className="story-view-stat">
-            <span className="story-view-stat-value">$417.5M</span>
-            <span className="story-view-stat-label">2025 · 33.9% of citywide</span>
+            <span className="story-view-stat-value">$403.4M</span>
+            <span className="story-view-stat-label">2025 · 33.4% of citywide</span>
           </div>
           <div className="story-view-wards">
             {WARDS.map(w => (
@@ -144,8 +145,8 @@ export default function Story() {
           </div>
           <div className="story-view-p">
             <p>
-              2025: E $417.5M vs. D + F $395.8M. Also true in 2015, narrowly:
-              E $179.8M vs. A + F $178.7M.
+              2025: E $403.4M vs. D + F $392.3M. Not so in 2015, narrowly:
+              E $173.1M vs. A + F $175.0M.
             </p>
           </div>
           <a
@@ -196,8 +197,9 @@ export default function Story() {
 
       <footer className="story-foot">
         <p>
-          Method: "paid" is the HLS per-account ledger (includes PILOT service
-          charges). Payments for sub-lots missing from the parcel geometry are
+          Method: "paid" is the HLS per-account ledger's property tax and in-lieu
+          (PILOT) payments; SID assessments, JCMUA utility charges, hotel tax and
+          fees are left out. Payments for sub-lots missing from the parcel geometry are
           folded into their parent/sibling lot. Parcels are clipped to the
           shoreline (TIGER AREAWATER), so $/sqft uses land area only. Levy split
           and PILOT context: <Link to="/about">/about</Link>.

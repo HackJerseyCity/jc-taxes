@@ -20,6 +20,12 @@ PARCELS = DATA / "jc_parcels.parquet"
 # Combined parcels (NJGIN 2024 + JC 2018 fallback)
 PARCELS_COMBINED = DATA / "jc_parcels_combined.parquet"
 
+# Latest Treasury MOD-IV file (`jct modiv pull-treasury` + `parse`), and JC's county-district code in it
+MODIV_JC = "0906"
+MODIV_LATEST = 2026
+MODIV_TREASURY = DATA / "modiv" / "treasury"
+MODIV_LATEST_PATH = MODIV_TREASURY / f"{MODIV_LATEST}.parquet"
+
 # Hudson County NJGIN snapshots
 HUDSON_PARCELS = DATA / "njgin" / "HudsonCountyParcels.shp"
 HUDSON_TAXLIST = DATA / "njgin" / "HudsonTaxList.dbf"

@@ -28,7 +28,7 @@ def test_build_aligns_years_by_id():
         "paid": [[1000, 10050], [1100, 0]],
         "billed_minus_paid": [[200, 0], [200, 20025]],
     }
-    blank = {"bldg_desc": None, "stories": None, "units": None, "bldg_sqft": None, "lng": 0, "lat": 0}
+    blank = {"bldg_desc": None, "stories": None, "units": None, "proposed_units": None, "bldg_sqft": None, "lng": 0, "lat": 0}
     assert details == {
         "1-3": {"addr": "3 Main St", **blank, "owners": [[2025, "B"]]},
         "1-2": {"addr": "2 Main St", **blank, "owners": [[2025, "A"], [2026, "C"]]},

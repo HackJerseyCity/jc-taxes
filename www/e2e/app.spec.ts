@@ -275,18 +275,18 @@ test.describe('Keyboard shortcuts', () => {
 
   test('year keys step from the last year; J / K jump to first / last', async ({ page }) => {
     await mockGeoJSON(page)
-    await page.goto('/?y=26')
+    // 2026 is the default (last) year, so `y` is omitted
+    await page.goto('/')
     await waitForLoad(page)
 
     await page.keyboard.press('k')
-    await expect(page).toHaveURL(/[?&]y=26(&|$)/)
-    await page.keyboard.press('j')
-    // 2025 is the default year, so `y` is omitted
     await expect(page).not.toHaveURL(/[?&]y=/)
+    await page.keyboard.press('j')
+    await expect(page).toHaveURL(/[?&]y=25(&|$)/)
     await page.keyboard.press('Shift+J')
     await expect(page).toHaveURL(/[?&]y=15(&|$)/)
     await page.keyboard.press('Shift+K')
-    await expect(page).toHaveURL(/[?&]y=26(&|$)/)
+    await expect(page).not.toHaveURL(/[?&]y=/)
   })
 })
 
@@ -425,7 +425,7 @@ test.describe('Color by year built', () => {
     await mockGeoJSON(page)
     await page.goto('/?agg=lot&cb=yr_built')
     await waitForLoad(page)
-    // Gradient endpoint labels (the title's year picker also reads 2025, hence `.last()`;
+    // Gradient endpoint labels (`.last()`: the title's year picker can read the same year;
     // `visible` skips the settings' select options).
     await expect(page.getByText('1870', { exact: true })).toBeVisible()
     await expect(page.getByText('2025', { exact: true }).filter({ visible: true }).last()).toBeVisible()
@@ -456,11 +456,11 @@ test.describe('Built since', () => {
   // 1990 (av $0.5M), 302-21 built 1968; 4 lots have no year built.
   test('bs=21 at the assessed year lights built-since lots and reports their share', async ({ page }) => {
     await mockGeoJSON(page)
-    // Assessed value is 2026-only data, so view 2026 to see the assessed line.
-    await page.goto('/?a=l&bs=21&y=26')
+    // Assessed value is 2026-only data; 2026 is the default year.
+    await page.goto('/?a=l&bs=21')
     await waitForLoad(page)
     await expect(page.getByTestId('built-since-label')).toContainText('· built since 2021')
-    await expect(page.getByTestId('totals-chip')).toContainText('$36K (49% of citywide billed) · 1 lot')
+    await expect(page.getByTestId('totals-chip')).toContainText('$36K (49% of citywide paid) · 1 lot')
     const stats = page.getByTestId('built-since-stats')
     await expect(stats).toContainText('2026 taxable assessed $2.0M (80% of citywide assessed)')
     await expect(stats).toContainText('4 lots with no year built (excluded)')
@@ -468,7 +468,7 @@ test.describe('Built since', () => {
 
   test('away from the assessed year the chip hides the fixed-year assessed value', async ({ page }) => {
     await mockGeoJSON(page)
-    await page.goto('/?a=l&bs=21')  // default year 2025, not the 2026 assessed year
+    await page.goto('/?a=l&bs=21&y=25')  // not the 2026 assessed year
     await waitForLoad(page)
     const stats = page.getByTestId('built-since-stats')
     // No stale "2026 taxable assessed" figure beside a 2025 total, but the

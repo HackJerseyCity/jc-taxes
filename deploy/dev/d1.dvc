@@ -7,4 +7,4 @@ meta:
       /data/d1/portfolios.sql: 87f6ac2305ceb1a42bcfc222985f8a3f
     git_deps:
       /src/jc_taxes/d1.py: 79a0c0fb5a7d57a8db5f2c6ecfee9caa07e26464
-      /edge/d1/migrations: c4a6637237a095d4bc918e952d6843e54c4b66fd
+      /edge/d1/migrations: ce3a723592e4bb71dacb14e34dc7a9be82552751

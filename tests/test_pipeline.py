@@ -1,4 +1,5 @@
 from collections import Counter
+from pathlib import Path
 
 from jc_taxes.d1 import portfolios_sql
 from jc_taxes.pipeline import stages
@@ -30,6 +31,8 @@ def test_stages():
     # + 2 small views + ward shapes) + parcels SQL.
     assert Counter(a.computation.cmd.split(" -y ")[0] for a in arts) == {
         "python -m jc_taxes.cli hls refresh -j 4": 1,
+        "python -m jc_taxes.cli bhi pull": 1,
+        "python -m jc_taxes.cli modiv exempt": 1,
         "python -m jc_taxes.payments": 1,
         "python -m jc_taxes.cli parcels combine -c parcels/Hudson_County_Parcels_April_2026.geojson": 1,
         "python -m jc_taxes.geojson_yearly": 60,
@@ -74,3 +77,54 @@ def test_geom_depends_on_modiv():
     assert MODIV in deps["www/public/geom-lots.geojson"]
     assert MODIV in deps["www/public/geom-units.geojson"]
     assert MODIV not in deps["www/public/geom-blocks.geojson"]
+
+
+def test_keep_built_hashes(tmp_path, monkeypatch):
+    from dvx.run.dvc_files import DVCFileInfo
+
+    from jc_taxes.pipeline import keep_built_hashes
+
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "out").mkdir()
+    dvc = Path("out/x.parquet.dvc")
+    written = """\
+outs:
+- md5: aaa
+  path: x.parquet
+meta:
+  computation:
+    cmd: python -m m
+    deps:
+      ../data/a.parquet: new-a
+      /data/b.parquet: new-b
+    git_deps:
+      /src/m.py: new-m
+      /src/n.py: new-n
+"""
+    prior = DVCFileInfo(
+        path="out/x.parquet", md5="aaa", cmd="python -m m",
+        deps={"data/a.parquet": "built-a"},
+        git_deps={"src/m.py": "built-m"},
+    )
+    dvc.write_text(written)
+    keep_built_hashes(dvc, prior)
+    # Recorded hashes kept; deps the output wasn't built with read as changed.
+    assert dvc.read_text() == written.replace("new-a", "built-a").replace("new-b", "''").replace("new-m", "built-m").replace("new-n", "''")
+    # A changed cmd: every code dep reads as changed.
+    dvc.write_text(written)
+    keep_built_hashes(dvc, DVCFileInfo(path="out/x.parquet", md5="aaa", cmd="python -m old", deps={"data/a.parquet": "built-a"}, git_deps={"src/m.py": "built-m"}))
+    assert dvc.read_text() == written.replace("new-a", "built-a").replace("new-b", "''").replace("new-m", "''").replace("new-n", "''")
+
+
+def test_mark_pending_output(tmp_path):
+    from jc_taxes.pipeline import mark_pending_output
+
+    pending = tmp_path / "new.parquet.dvc"
+    pending.write_text("meta:\n  computation:\n    cmd: python -m m\n")
+    built = tmp_path / "old.parquet.dvc"
+    built_text = "outs:\n- md5: aaa\n  path: old.parquet\nmeta:\n  computation:\n    cmd: python -m m\n"
+    built.write_text(built_text)
+    mark_pending_output(pending)
+    mark_pending_output(built)
+    assert pending.read_text() == "meta:\n  computation:\n    cmd: python -m m\n    side_effect: false\n"
+    assert built.read_text() == built_text

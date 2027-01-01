@@ -14,6 +14,7 @@ import shapely.ops
 from pyproj import Transformer
 from utz import err
 
+from .bhi import lot_units as bhi_lot_units
 from .building_desc import parse_building_desc
 from .census import load_jc_census_blocks, load_jc_neighborhoods, load_jc_wards
 from .coastline import clip_parcel
@@ -86,9 +87,14 @@ def load_addresses(packed: Path = packed_path()) -> dict[str, str]:
 def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
     """Load building info from taxrecords_enriched.parquet.
 
-    Returns dict mapping "block-lot" → {stories, units, yr_built, bldg_sqft, bldg_desc}.
+    Returns dict mapping "block-lot" → {stories, units, proposed_units, yr_built, bldg_sqft, bldg_desc}.
     For lots with multiple records (condos), takes the base record (no qualifier)
-    or the first record with building info.
+    or the first record with building info. A base record without a unit count
+    (e.g. a condo's "COMMON AREA") takes the largest count among the lot's other
+    records (each condo record repeats its building's total). A proposed building's
+    count ("PROP.57S-367U-C") is `proposed_units`, not `units`. Units registered with
+    the state's Bureau of Housing Inspection (`jct bhi pull`) replace the description's
+    count, and mean the building exists.
     """
     path = data_dir / "taxrecords_enriched.parquet"
     if not path.exists():
@@ -99,18 +105,20 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
         "Block", "Lot", "Qual", "Building Desc", "Sq. Ft.", "Yr. Built",
     ])
     info: dict[str, dict] = {}
+    max_units: dict[str, int] = {}
     for _, row in df.iterrows():
         block = str(row["Block"]).strip()
         lot = str(row["Lot"]).strip()
         qual = str(row.get("Qual", "")).strip() if pd.notna(row.get("Qual")) else ""
         key = f"{block}-{lot}"
+        bldg_desc = row["Building Desc"] if pd.notna(row["Building Desc"]) else None
+        parsed = parse_building_desc(bldg_desc)
+        if parsed["units"] is not None and not parsed["proposed"]:
+            max_units[key] = max(max_units.get(key, 0), parsed["units"])
 
         # Prefer base record (no qualifier); skip if we already have one
         if key in info and qual:
             continue
-
-        bldg_desc = row["Building Desc"] if pd.notna(row["Building Desc"]) else None
-        parsed = parse_building_desc(bldg_desc)
 
         yr_str = row["Yr. Built"] if pd.notna(row["Yr. Built"]) else None
         yr_built = None
@@ -129,7 +137,7 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
         if parsed["stories"] is not None:
             entry["stories"] = parsed["stories"]
         if parsed["units"] is not None:
-            entry["units"] = parsed["units"]
+            entry["proposed_units" if parsed["proposed"] else "units"] = parsed["units"]
         if yr_built:
             entry["yr_built"] = yr_built
         if bldg_sqft:
@@ -139,6 +147,19 @@ def load_building_info(data_dir: Path = DATA) -> dict[str, dict]:
 
         if entry:
             info[key] = entry
+
+    for key, n in max_units.items():
+        if key in info and "units" not in info[key]:
+            info[key]["units"] = n
+
+    lots = pd.read_parquet(PARCELS_COMBINED, columns=["block", "lot"])
+    known = set(lots.block.str.strip() + "-" + lots.lot.str.strip())
+    registered, how = bhi_lot_units(known)
+    err(f"  BHI: {len(registered):,} lots; units placed {how}")
+    for key, n in registered.items():
+        entry = info.setdefault(key, {})
+        entry["units"] = n
+        entry.pop("proposed_units", None)
 
     return info
 
@@ -150,14 +171,49 @@ def load_improved_lots(data_dir: Path = DATA) -> set[str]:
     return set(df.loc[df["bldg_assmnt"].fillna(0) > 0, "join_key"].astype(str))
 
 
+WARD_SPLIT_MIN = 0.01
+
+
+def ward_splits(geoms: list, wards: gpd.GeoDataFrame) -> dict[int, dict[str, float]]:
+    """Index → `{ward: area fraction}` for geometries (WGS84) with more than
+    `WARD_SPLIT_MIN` of their in-ward area outside their largest ward. Areas are
+    in NJ State Plane; fractions are of the area inside any ward (a pier past
+    the ward map's shoreline splits by its in-ward part), rounded to 3 places."""
+    tree = shapely.STRtree(wards.geometry.values)
+    names = wards["ward"].tolist()
+    geom_idx, ward_idx = tree.query(geoms, predicate="intersects")
+    hits: dict[int, list[int]] = {}
+    for i, j in zip(geom_idx, ward_idx):
+        hits.setdefault(int(i), []).append(int(j))
+    # Projecting can leave a valid polygon self-touching; repair after.
+    project = lambda g: shapely.make_valid(shapely.ops.transform(wgs84_to_njsp.transform, g))
+    wards_proj = [project(g) for g in wards.geometry.values]
+    splits = {}
+    for i, js in hits.items():
+        if len(js) < 2:
+            continue
+        g = project(shapely.make_valid(geoms[i]))
+        areas = {names[j]: g.intersection(wards_proj[j]).area for j in js}
+        total = sum(areas.values())
+        if total <= 0 or max(areas.values()) / total > 1 - WARD_SPLIT_MIN:
+            continue
+        splits[i] = {w: round(a / total, 3) for w, a in sorted(areas.items()) if a / total >= 0.001}
+    return splits
+
+
 def tag_regions(features: list[dict]) -> None:
     """Set `ward` and `hood` (neighborhood) on each feature, by its representative point.
 
     Features whose point falls outside every polygon (e.g. slivers past a boundary's
-    shoreline) are left untagged.
+    shoreline) are left untagged. A feature crossing a ward line (`ward_splits`)
+    also gets `ward_split`, `{ward: area fraction}`: ward-focus totals weight it
+    by that (`aggregates`, the app's region focus) instead of counting all of it
+    in `ward`.
     """
-    pts = [shapely.geometry.shape(f["geometry"]).representative_point() for f in features]
-    for gdf, col in ((load_jc_wards(), "ward"), (load_jc_neighborhoods(), "hood")):
+    geoms = [shapely.geometry.shape(f["geometry"]) for f in features]
+    pts = [g.representative_point() for g in geoms]
+    wards = load_jc_wards()
+    for gdf, col in ((wards, "ward"), (load_jc_neighborhoods(), "hood")):
         tree = shapely.STRtree(gdf.geometry.values)
         names = gdf[col].tolist()
         pt_idx, poly_idx = tree.query(pts, predicate="within")
@@ -168,6 +224,10 @@ def tag_regions(features: list[dict]) -> None:
             tagged.add(i)
             features[i]["properties"][col] = names[j]
         err(f"  Tagged {len(tagged):,}/{len(features):,} features with `{col}`")
+    splits = ward_splits(geoms, wards)
+    for i, split in splits.items():
+        features[i]["properties"]["ward_split"] = split
+    err(f"  {len(splits):,} features cross a ward line (`ward_split`)")
 
 
 def load_unit_sqft(data_dir: Path = DATA) -> dict[str, int]:
@@ -268,7 +328,7 @@ def fold_orphan_payments(pay_dict: dict, present: list[tuple]) -> dict:
       3. the largest-area present lot anywhere in the block.
 
     Args:
-        pay_dict: join_key -> {"Paid":, "Billed":}. Mutated in place: orphan amounts
+        pay_dict: join_key -> {"Paid":, "Billed":, ...amounts}. Mutated in place: orphan amounts
             are ADDED onto sink keys. Orphan entries themselves are left as-is (they
             are never read without geometry, so leaving them causes no double count).
         present: list of (join_key, block, lot, area_sqft) for keys that HAVE geometry.
@@ -327,8 +387,8 @@ def fold_orphan_payments(pay_dict: dict, present: list[tuple]) -> dict:
             dropped_amt += paid
             continue
         bucket = pay_dict.setdefault(sink, {"Paid": 0.0, "Billed": 0.0})
-        bucket["Paid"] = float(bucket.get("Paid", 0) or 0) + paid
-        bucket["Billed"] = float(bucket.get("Billed", 0) or 0) + billed
+        for field, amt in pay_dict[key].items():
+            bucket[field] = float(bucket.get(field, 0) or 0) + float(amt or 0)
         folded += 1
         folded_amt += paid
     return {"folded": folded, "folded_amt": folded_amt, "dropped": dropped, "dropped_amt": dropped_amt}
@@ -449,17 +509,13 @@ def generate_yearly_geojson(
             src = group["source"]
             if src not in pay_dict:
                 continue
-            paid = pay_dict[src]["Paid"]
-            billed = pay_dict[src]["Billed"]
+            amounts = dict(pay_dict[src])
+            paid = amounts["Paid"]
             lots = group["lots"]
             n = len(lots)
-            for key in lots:
-                if key not in pay_dict:
-                    pay_dict[key] = {"Paid": 0.0, "Billed": 0.0}
             # Split evenly (lots are similar size)
             for key in lots:
-                pay_dict[key]["Paid"] = paid / n
-                pay_dict[key]["Billed"] = billed / n
+                pay_dict[key] = {field: amt / n for field, amt in amounts.items()}
             err(f"  Redistributed {src} (${paid:,.0f}) across {n} lots: {lots}")
 
     def clean_val(v):

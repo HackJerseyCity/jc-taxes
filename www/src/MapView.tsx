@@ -20,7 +20,7 @@ import { fit3d } from './fit3d'
 import FocusPicker, { type FocusOption } from './FocusPicker'
 import { HOOD_SLUGS, aggAlias, builtSinceParam, hoodParam, metricAlias, portfolioAlias, wardParam, yearParam } from './urlParams'
 import { ASSESSED_YEAR, BUILT_SINCE_MIN, builtSinceStats, builtSinceTest, pct } from './builtSince'
-import { WARDS, boundsOf, hoodsOf, parseRegion, regionLabel, regionTest } from './regions'
+import { WARDS, boundsOf, hoodsOf, parseRegion, regionLabel, regionTest, regionWeight } from './regions'
 import { useTouchPitch } from './useTouchPitch'
 import { useParcelSearch, type AddressHit } from './useParcelSearch'
 import { useTheme } from './theme'
@@ -389,7 +389,8 @@ function metricField(metric: string): 'paid_per_sqft' | 'paid_per_capita' | 'pai
 }
 // Years whose payments are still coming in (final-quarter bills not yet due):
 // shown by amount BILLED, with a caveat, rather than a misleadingly low paid.
-const BILLED_YEARS = new Set([2026])
+// None at present: 2026's paid/billed is 1.007 as of the 2026-12-29 HLS pull.
+const BILLED_YEARS = new Set<number>()
 const YEAR_TWEEN_MS = 450
 interface YearTween { from: number, to: number, t: number, fromMax: number }
 const isBilledYear = (y: number | undefined) => y != null && BILLED_YEARS.has(Math.round(y))
@@ -1665,24 +1666,26 @@ export default function MapView() {
       if (p?.paid) cityPaid += p.paid
       if (p?.billed) cityBilled += p.billed
       if (focusTest && !focusTest(p)) continue
+      // A parcel crossing a focused ward's line counts by its share of the ward.
+      const w = activeRegion && p ? regionWeight(activeRegion, p) : 1
       count++
-      if (p?.paid) { paid += p.paid; withPaid++ }
-      if (p?.billed) billed += p.billed
-      if (p?.area_sqft) area += p.area_sqft
+      if (p?.paid) { paid += w * p.paid; withPaid++ }
+      if (p?.billed) billed += w * p.billed
+      if (p?.area_sqft) area += w * p.area_sqft
     }
     const yr = displayData[0]?.properties?.year ?? yearRounded
     const city = focusTest ? { count: displayData.length, paid: cityPaid, billed: cityBilled } : undefined
     return { count, paid, billed, area, withPaid, yr, city }
-  }, [displayData, yearRounded, focusTest])
+  }, [displayData, yearRounded, focusTest, activeRegion])
   const portfolioStats = useMemo(() => {
     if (!focusTest || !displayData) return null
     let count = 0, paid = 0
     for (const f of displayData) {
       const p = f.properties
-      if (focusTest(p)) { count++; paid += amountOf(p) }
+      if (focusTest(p)) { count++; paid += (activeRegion && p ? regionWeight(activeRegion, p) : 1) * amountOf(p) }
     }
     return { count, paid }
-  }, [focusTest, displayData])
+  }, [focusTest, displayData, activeRegion])
   const builtStats = useMemo(() => {
     if (!builtSince || !displayData) return null
     return builtSinceStats(displayData, builtSince, amountOf, regionFocusTest)
@@ -2512,7 +2515,7 @@ export default function MapView() {
         const isCensus = !!info.geoid || (!!info.ward && !info.block)
         const sqftActive = metricMode === 'per_sqft'
         const capitaActive = metricMode === 'per_capita'
-        const hasBuilding = !!(info.stories || info.units || info.yr_built || info.bldg_sqft)
+        const hasBuilding = !!(info.stories || info.units || info.proposed_units || info.yr_built || info.bldg_sqft)
         // Compute centroid for map links
         const activeId = selected ? selectedId : hoveredId
         const feature = activeId && data ? data.find(f => getFeatureId(f) === activeId) : null
@@ -2558,13 +2561,19 @@ export default function MapView() {
                 {info.addr && <div><strong>{info.addr}</strong></div>}
                 {info.streets && !info.addr && <div><strong>{info.streets}</strong></div>}
                 <div>Block{info.lot ? ': ' : ' '}{info.block}{info.lot ? `-${info.lot}` : ''}{info.qual ? `-${info.qual}` : ''}</div>
+                {Math.round(year) === YEAR_MAX && (info.tax_lots || info.off_list) && (
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    {info.tax_lots ? `${YEAR_MAX} tax list: ${info.tax_lots.join(', ')}` : `Not on the ${YEAR_MAX} tax list`}
+                  </div>
+                )}
                 {info.owner && <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{info.owner}</div>}
               </>
             )}
             {hasBuilding && (() => {
               const items: { text: string, highlight?: boolean }[] = [
                 info.stories ? { text: `${info.stories % 1 ? info.stories : Math.round(info.stories)} stories` } : null,
-                info.units ? { text: `${info.units} unit${info.units > 1 ? 's' : ''}` } : null,
+                info.units ? { text: `${info.units.toLocaleString()} unit${info.units > 1 ? 's' : ''}` } : null,
+                info.proposed_units ? { text: `proposed: ${info.proposed_units.toLocaleString()} unit${info.proposed_units > 1 ? 's' : ''}` } : null,
                 info.yr_built ? { text: `built ${info.yr_built}`, highlight: colorByYrBuilt } : null,
                 info.bldg_sqft ? { text: `${info.bldg_sqft.toLocaleString()} sqft (bldg)` } : null,
               ].filter((x): x is { text: string, highlight?: boolean } => x !== null)
@@ -2599,6 +2608,42 @@ export default function MapView() {
                 Paid ({year}): ${info.paid.toLocaleString()}
               </div>
             )}
+            {Math.round(year) === YEAR_MAX && (info.av_x || info.statute) ? (() => {
+              const terms = [info.statute && `N.J.S.A. ${info.statute}`, info.pilot_end && `in-lieu payments through ${info.pilot_end.slice(0, 7)}`].filter(Boolean).join(', ')
+              const text = info.av_x ? `Exempt value $${info.av_x.toLocaleString()}${terms ? ` (${terms})` : ''}` : terms
+              return (
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                  <Tooltip content={<>
+                    Statute and in-lieu payment dates from the state's MOD-IV assessment
+                    records. 40A:20: long-term exemption (PILOT; an urban renewal entity
+                    pays a service charge instead of taxes). 40A:21: five-year exemption /
+                    abatement. 54:4-3.3: public property. 54:4-3.6: charitable, religious,
+                    educational and hospital property.
+                  </>}>
+                    <span style={{ borderBottom: '1px dotted var(--text-secondary)', cursor: 'help' }}>
+                      {text}{info.billed_full ? ', billed in full' : ''}
+                    </span>
+                  </Tooltip>
+                </div>
+              )
+            })() : null}
+            {Math.round(year) === YEAR_MAX && info.bill_ratio !== undefined && info.av ? (
+              <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                <Tooltip content={<>
+                  A bill normally equals taxable assessed value × the city's tax rate.
+                  Abatements phasing in, added or omitted assessments, and part-year
+                  bills are the usual exceptions; PILOT payments aren't included in
+                  the assessed value they're compared to. A lot renumbered after its
+                  tax account was opened is billed under its old number.
+                </>}>
+                  <span style={{ borderBottom: '1px dotted var(--text-secondary)', cursor: 'help' }}>
+                    {info.bill_ratio === 0
+                      ? `No ${YEAR_MAX} bill under this lot number ($${info.av.toLocaleString()} taxable value)`
+                      : `${YEAR_MAX} bill: ${Math.round(info.bill_ratio * 100)}% of taxable value × rate`}
+                  </span>
+                </Tooltip>
+              </div>
+            ) : null}
             {info.unit_sqft && info.paid ? (<>
               <div style={{ color: sqftActive ? 'var(--text-accent)' : undefined }}>
                 ${(info.paid / info.unit_sqft).toFixed(2)}/sqft
