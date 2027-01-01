@@ -123,6 +123,33 @@ def chunks(pf: pq.ParquetFile, n: int) -> Iterator[pa.Table]:
         yield pa.Table.from_batches(buf)
 
 
+@hls.command("codes")
+@click.option("-m", "--muni", type=click.Choice(sorted(MUNIS)), default="JerseyCity", show_default=True)
+@click.option("-y", "--year", "years", multiple=True, type=int, help="Tax year(s) (default: all)")
+def codes(muni: str, years: tuple[int, ...]):
+    """Billed / paid per tax year and `TransCode`, with each code's most common descriptions (TSV)."""
+    from collections import Counter, defaultdict
+
+    tot: dict[tuple[int, int], list[float]] = defaultdict(lambda: [0.0, 0.0])
+    accts: dict[tuple[int, int], set[str]] = defaultdict(set)
+    descs: dict[int, Counter] = defaultdict(Counter)
+    for data in iter_records(packed_path(muni)):
+        acct = data.get("accountInquiryVM", {})
+        for d in acct.get("Details") or []:
+            year = d.get("TaxYear")
+            if not year or (years and year not in years):
+                continue
+            k = (year, d.get("TransCode") or 0)
+            tot[k][0] += d.get("Billed") or 0
+            tot[k][1] -= d.get("Paid") or 0  # Paid is negative in source
+            accts[k].add(acct.get("AccountNumber"))
+            descs[k[1]][str(d.get("Description") or "").strip()] += 1
+    print("year\tcode\tbilled\tpaid\taccounts\tdescriptions")
+    for (year, code), (billed, paid) in sorted(tot.items()):
+        top = "; ".join(f"{s} ({n})" for s, n in descs[code].most_common(3))
+        print(f"{year}\t{code}\t{billed:.2f}\t{paid:.2f}\t{len(accts[year, code])}\t{top}")
+
+
 @hls.command("refresh")
 @click.option("-d", "--delay", default=0.5, show_default=True, help="Min delay between one worker's requests (sec)")
 @click.option("-D", "--max-delay", default=1.0, show_default=True, help="Max delay between one worker's requests (sec)")
