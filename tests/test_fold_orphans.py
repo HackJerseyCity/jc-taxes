@@ -61,11 +61,11 @@ def test_orphan_sub_lot_folds_onto_parent_lot():
 
 def test_orphan_fold_carries_every_amount():
     pay = {
-        "7302-4": {"Paid": 10.0, "Billed": 10.0, "NonTaxBilled": 0.0},
-        "7302-4.01": {"Paid": 5.0, "Billed": 8.0, "NonTaxBilled": 3.0},
+        "7302-4": {"Paid": 10.0, "Billed": 10.0},
+        "7302-4.01": {"Paid": 5.0, "Billed": 8.0},
     }
     fold_orphan_payments(pay, [("7302-4", "7302", "4", 1000.0)])
     assert pay == {
-        "7302-4": {"Paid": 15.0, "Billed": 18.0, "NonTaxBilled": 3.0},
-        "7302-4.01": {"Paid": 5.0, "Billed": 8.0, "NonTaxBilled": 3.0},
+        "7302-4": {"Paid": 15.0, "Billed": 18.0},
+        "7302-4.01": {"Paid": 5.0, "Billed": 8.0},
     }

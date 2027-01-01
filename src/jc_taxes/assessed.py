@@ -188,8 +188,8 @@ def annotate(
 
 def bill_ratios(features: list[dict], billed: list[float], tolerance: float = 0.05) -> dict:
     """Set `bill_ratio` on features whose latest-year bill (`billed`, dollars, in
-    `features` order; property tax and in-lieu charges only, not SID or utility
-    charges) isn't taxable value × the tax rate (within `tolerance`), in
+    `features` order; property tax and in-lieu charges only: `payments.TAX_CODES`)
+    isn't taxable value × the tax rate (within `tolerance`), in
     place: bill / (`av` × rate), 3 decimals; 0 for a taxable feature with no bill.
     `av` is the same year's (`LATEST`), so only that year's bills compare. The rate
     is the median bill / `av` over features with both (it's uniform citywide;

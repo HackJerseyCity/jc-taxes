@@ -9,29 +9,33 @@ from utz import err
 from .hls import iter_records, packed_path
 from .paths import DATA, MUNIS
 
-# Billed charges on a tax account that are neither property tax nor an in-lieu
-# (PILOT / abatement) charge, by HLS `TransCode`. JC: special improvement district
-# assessments (16-22: Central Ave, Journal Sq, Downtown, McGinley Sq, Jackson Hill,
-# Exchange Pl, Westside Ave) and JCMUA sewer / water / solid waste charges (30-32),
-# posted each December. Other munis' codes differ, and aren't classified.
-NON_TAX_CODES = {
-    "JerseyCity": frozenset({16, 17, 18, 19, 20, 21, 22, 30, 31, 32}),
+# HLS `TransCode`s of property tax and in-lieu (PILOT / abatement) charges: the
+# only rows `Billed` / `Paid` count. JC: 10-15 property tax (incl. added, omitted,
+# rollback); 23-29 and 33-96, in-lieu charges (one code per abatement agreement,
+# C138 county / admin charges, and 86-96: PILOT fees, true-ups, settlements,
+# excess profits). Not counted: SID assessments (16-22), JCMUA sewer / water /
+# solid waste (30-32), and 8 / 97+: hotel occupancy tax, affordable-housing
+# contributions, prepayments, lot cleaning, tax-sale costs, and fees. `jct hls
+# codes` lists every code's descriptions and amounts. Other munis' codes differ,
+# and aren't classified: every row counts.
+TAX_CODES = {
+    "JerseyCity": frozenset(range(10, 16)) | frozenset(range(23, 97)) - {30, 31, 32},
 }
 
 
 def extract_payments(
     packed: Path,
     output: Path,
-    non_tax_codes: frozenset[int] = frozenset(),
+    tax_codes: frozenset[int] | None = None,
 ) -> pd.DataFrame:
     """
     Extract yearly payment totals from the packed HLS records (`jct hls pack`).
 
     Returns DataFrame with columns:
-        AccountNumber, Block, Lot, Qualifier, Year, Billed, Paid, NonTaxBilled
+        AccountNumber, Block, Lot, Qualifier, Year, Billed, Paid
 
-    `Billed` / `Paid` sum every row of the account's history; `NonTaxBilled` is
-    the part of `Billed` under `non_tax_codes` (`NON_TAX_CODES`).
+    `Billed` / `Paid` sum the account's rows under `tax_codes` (`TAX_CODES`), or
+    every row if it's None.
     """
     err(f"Processing {packed}...")
 
@@ -54,15 +58,12 @@ def extract_payments(
         by_year: dict[int, dict] = {}
         for d in details:
             year = d.get("TaxYear")
-            if not year:
+            if not year or (tax_codes is not None and d.get("TransCode") not in tax_codes):
                 continue
             if year not in by_year:
-                by_year[year] = {"billed": 0.0, "paid": 0.0, "non_tax": 0.0}
-            billed = d.get("Billed", 0) or 0
-            by_year[year]["billed"] += billed
+                by_year[year] = {"billed": 0.0, "paid": 0.0}
+            by_year[year]["billed"] += d.get("Billed", 0) or 0
             by_year[year]["paid"] += d.get("Paid", 0) or 0
-            if d.get("TransCode") in non_tax_codes:
-                by_year[year]["non_tax"] += billed
 
         for year, totals in by_year.items():
             records.append({
@@ -73,7 +74,6 @@ def extract_payments(
                 "Year": year,
                 "Billed": totals["billed"],
                 "Paid": abs(totals["paid"]),  # Paid is negative in source
-                "NonTaxBilled": totals["non_tax"],
             })
 
     df = pd.DataFrame(records)
@@ -99,7 +99,7 @@ def main(muni: str, input_path: str, output: str):
     else:
         # JC keeps the legacy unsuffixed path; other munis get muni-suffixed
         out = DATA / "payments.parquet" if muni == "JerseyCity" else DATA / f"payments.{muni}.parquet"
-    extract_payments(packed, out, NON_TAX_CODES.get(muni, frozenset()))
+    extract_payments(packed, out, TAX_CODES.get(muni))
 
 
 if __name__ == "__main__":

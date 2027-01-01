@@ -500,7 +500,6 @@ def generate_yearly_geojson(
     pay_agg = payments.groupby("join_key").agg({
         "Billed": "sum",
         "Paid": "sum",
-        "NonTaxBilled": "sum",
     }).reset_index()
     pay_dict = pay_agg.set_index("join_key").to_dict("index")
 
@@ -632,9 +631,6 @@ def generate_yearly_geojson(
                 "paid_per_sqft": round(paid_per_sqft, 2),
                 "billed_per_sqft": round(billed_per_sqft, 2),
             }
-            non_tax = float(pay_data.get("NonTaxBilled", 0) or 0)
-            if non_tax:
-                properties["non_tax_billed"] = round(non_tax, 2)
             true_sqft = unit_sqft.get(key)
             if true_sqft:
                 properties["unit_sqft"] = true_sqft
@@ -731,9 +727,6 @@ def generate_yearly_geojson(
             if addr:
                 properties["addr"] = addr
             if aggregate == "lot":
-                non_tax = float(pay_data.get("NonTaxBilled", 0) or 0)
-                if non_tax:
-                    properties["non_tax_billed"] = round(non_tax, 2)
                 owner = lot_owners.get(key)
                 if owner:
                     properties["owner"] = owner
