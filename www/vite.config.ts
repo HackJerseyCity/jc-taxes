@@ -42,10 +42,13 @@ export default defineConfig({
     port: 3201,  // JC area code
     host: true,
     allowedHosts: true,  // trusted-tailnet dev server, reached by bare MagicDNS name (e.g. `m3:3201`)
-    // App-data API (`/api/*`) lives in the `jct-edge` Worker; point at a local
-    // `wrangler dev` (`VITE_API_ORIGIN=http://localhost:3205`) to test edge changes.
+    // App-data API (`/api/*`) and DVC data (`/d/*`) live in the `jct-edge` Worker; point at
+    // a local `wrangler dev` (`VITE_API_ORIGIN=http://localhost:3205`) to test edge changes.
+    // `VITE_DVC_BASE_URL=/d` keeps data same-origin, so any host (e.g. `m3:3201` from a
+    // phone) works; the R2 bucket's CORS only allows localhost and jct.rbw.sh.
     proxy: {
       '/api': { target: process.env.VITE_API_ORIGIN || 'https://jct.rbw.sh', changeOrigin: true },
+      '/d/': { target: process.env.VITE_API_ORIGIN || 'https://jct.rbw.sh', changeOrigin: true },
     },
   },
 
