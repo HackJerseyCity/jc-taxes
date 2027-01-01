@@ -1,5 +1,5 @@
 outs:
-- md5: 7de8b75b82a65f0a4b1beacd02262535
+- md5: fdbbaabe6662c616fc00fa184e774bc3
   size: 486744
   hash: md5
   path: values-units-2019.bin
@@ -7,21 +7,21 @@ meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-units.geojson: f236d2727c635e0cf3a3decde1d0d1cd
-      taxes-2016-units.geojson: bf203383589af443c9863e33483adf8b
-      taxes-2017-units.geojson: 1261851adfe3854ce3c706b447c542c9
-      taxes-2018-units.geojson: cf19d26e014d4fac7f8cd6d5db440820
-      taxes-2019-units.geojson: 5c8a6b7b038722033979615974bd0e23
-      taxes-2020-units.geojson: 8ab764579a70dba5bed15188d61aac16
-      taxes-2021-units.geojson: 7668214b57f3c947593691b608eaef37
-      taxes-2022-units.geojson: 114d0e342499b92ce282d72de8a5fcef
-      taxes-2023-units.geojson: 49dd02ca8b99f2ad1685f4c9a3f8b016
-      taxes-2024-units.geojson: cba7f994e22296158d57da7c22837dc1
-      taxes-2025-units.geojson: 974959daf7986580a54c62f5e522b114
-      taxes-2026-units.geojson: c1821ebae19f2390ca0a68181005d26b
+      taxes-2015-units.geojson: 2bd8d7825e23374428b0d594277d8553
+      taxes-2016-units.geojson: 41950a8f575350ba6de7c3d722a3fbcb
+      taxes-2017-units.geojson: 3748a0dc8f481981451e86da0a238344
+      taxes-2018-units.geojson: b49e8f890affaca8f6fd3806bb0ded04
+      taxes-2019-units.geojson: 0aa9f8708389ef7697cd63e6b351a2d4
+      taxes-2020-units.geojson: cd0dd66bf5efa59cce0f7f07351a260f
+      taxes-2021-units.geojson: 83f5efb4b7ebe008745bfadb0e259ee0
+      taxes-2022-units.geojson: ddd7a469cfb4c17c71d3d94402a6ea43
+      taxes-2023-units.geojson: 298806cfe72700ff78eff4bb6d48ba3c
+      taxes-2024-units.geojson: f996485f1982b520b1a43d7937d9c1dc
+      taxes-2025-units.geojson: a1adb6c4fae10d7e71497083c4caf40c
+      taxes-2026-units.geojson: 53535662b920100e1bd82661d9430816
     git_deps:
-      /src/jc_taxes/bundle.py: e579abdfa8797352e4e4303718096beaeb0f2066
+      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: 99eb0986933815a43794c12fae9d5fe184eb89c0
+      /src/jc_taxes/assessed.py: d14ac07f12a890650436abd5c7a4ba158fc5da44
       /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb

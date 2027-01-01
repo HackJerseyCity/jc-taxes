@@ -1,27 +1,27 @@
 outs:
-- md5: 3e8feeee5287052dc38be7faf08c279e
-  size: 37830
+- md5: 77c082aa2924a3ec6e552fc23db29635
+  size: 37773
   hash: md5
   path: values-census-blocks-2022.json
 meta:
   computation:
     cmd: python -m jc_taxes.cli bundle -n
     deps:
-      taxes-2015-census-blocks.geojson: 2078becbc83fa0bab8abfdcd657d34fe
-      taxes-2016-census-blocks.geojson: 2d560b0ba63a5c82cf908abad40ea1ba
-      taxes-2017-census-blocks.geojson: 8303f1678fe45437ec1e2e4c71ce3c77
-      taxes-2018-census-blocks.geojson: 8e8c99fb20cc261a7395406366c34f5e
-      taxes-2019-census-blocks.geojson: 3406bb567c787ec01f13d9ab8eda42c2
-      taxes-2020-census-blocks.geojson: 146b105282151531fac71759aa8b02ea
-      taxes-2021-census-blocks.geojson: 45d8b0df9c47b5a119659e558dbdaa7e
-      taxes-2022-census-blocks.geojson: 1e07f0edee62e9d594f46e80eb9cf8e3
-      taxes-2023-census-blocks.geojson: cad9c8d1c14cef4edeb72797cafd554b
-      taxes-2024-census-blocks.geojson: 7dd8cec73cb375e02643dd6642c053bb
-      taxes-2025-census-blocks.geojson: 3b0b5b3126641f90082e9a0cb9eb8914
-      taxes-2026-census-blocks.geojson: 8cf5a5ada797f7fad63937009ea76dee
+      taxes-2015-census-blocks.geojson: 9a54c128a600c1f0e367435b196238d2
+      taxes-2016-census-blocks.geojson: 98f9d7cc5affc809e40f3a07107a9393
+      taxes-2017-census-blocks.geojson: 0fcd0896e010542a755aeb83743482ba
+      taxes-2018-census-blocks.geojson: 32b4b07fcf0e68b5bee36470e05ebb26
+      taxes-2019-census-blocks.geojson: 57d6438d3ca875cce77905b3d051e4b1
+      taxes-2020-census-blocks.geojson: bcc62077e24d96a877c70c6e03a3fc09
+      taxes-2021-census-blocks.geojson: fb682a7109d27cc1851347eae77289d5
+      taxes-2022-census-blocks.geojson: 92c4af2bd65455e14744ffc42ad42ab8
+      taxes-2023-census-blocks.geojson: 4c56e5b4dd5c7c52857846d1f1cedc71
+      taxes-2024-census-blocks.geojson: d01ba29a9ae6ba97afb9155a343663a1
+      taxes-2025-census-blocks.geojson: f64a85cfa97809cb0341c9379fb36050
+      taxes-2026-census-blocks.geojson: 61fa65b857100059668f91da7e4b760a
     git_deps:
-      /src/jc_taxes/bundle.py: e579abdfa8797352e4e4303718096beaeb0f2066
+      /src/jc_taxes/bundle.py: 8300583090d02508548cc1b60500f07563d82bb1
       /src/jc_taxes/stats.py: 8681db54d74f0abba0117944caa7467c9ad48e3a
       /src/jc_taxes/paths.py: f18539da198753abf895b0563e9679b71ae63492
-      /src/jc_taxes/assessed.py: 99eb0986933815a43794c12fae9d5fe184eb89c0
+      /src/jc_taxes/assessed.py: d14ac07f12a890650436abd5c7a4ba158fc5da44
       /src/jc_taxes/modiv.py: 3fa92b90b4f6594c7fd779eb4fd918982581c8bb
