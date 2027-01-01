@@ -41,9 +41,21 @@ else
     echo "entrypoint: no GITHUB_RW_TOKEN; no git push-back" >&2
 fi
 
+# A Spot reclaim (or `batch terminate-job`) sends SIGTERM, then SIGKILL ~30s
+# later. Stop dvx and still record the stages that finished (`--push each` has
+# uploaded their outputs), rather than lose their `.dvc`s with the container.
+# dvx runs in the background so `wait` returns when the signal arrives.
 set +e
-dvx "$@"
+dvx "$@" &
+pid=$!
+trap 'echo "entrypoint: SIGTERM; stopping dvx, keeping finished stages" >&2; kill -TERM "$pid" 2>/dev/null' TERM INT
+wait "$pid"
 rc=$?
+while kill -0 "$pid" 2>/dev/null; do
+    wait "$pid"
+    rc=$?
+done
+trap - TERM INT
 set -e
 
 if [ "$push_back" = yes ]; then
