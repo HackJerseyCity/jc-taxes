@@ -42,7 +42,7 @@
     "remark-gfm": "^4.0.1",
     "tk-gradient": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-gradient",
     "tk-tooltip": "github:hudcostreets/tk#cb57413289b89f7ecc1b000e7334429a95bf46de&path:/js/packages/tk-tooltip",
-    "use-kbd": "https://github.com/runsascoded/use-kbd#7932f66c4a1c827d329d9dd91fd0ba7820df8d07",
+    "use-kbd": "https://github.com/runsascoded/use-kbd#e622e379901cf1d8fa1e878ba2a5e6c8836d460d",
     "use-prms": "^0.5.0"
   },
   "devDependencies": {

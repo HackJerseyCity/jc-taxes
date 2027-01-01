@@ -322,6 +322,7 @@ test.describe('Omnibar', () => {
     await expect(input).toBeFocused()
     await input.fill('638 liberty')
     await expect(page.locator('.kbd-omnibar-result-label').first()).toHaveText('638 LIBERTY AVE.')
+    await expect(page.locator('.kbd-omnibar-result.selected .kbd-omnibar-result-label')).toHaveText('638 LIBERTY AVE.')
     await page.keyboard.press('Enter')
     await expect(page).toHaveURL(/[?&]a=l(&|$)/)
     await expect(page).toHaveURL(/[?&]sel=302-21(&|$)/)

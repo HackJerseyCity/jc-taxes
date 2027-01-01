@@ -1,5 +1,5 @@
 import { type ReactNode } from 'react'
-import { useHotkeysContext, SpeedDial } from 'use-kbd'
+import { SpeedDial } from 'use-kbd'
 import { FaGithub } from 'react-icons/fa'
 import { SiBluesky } from 'react-icons/si'
 import { MdDarkMode, MdLightMode, MdKeyboard, MdSettingsBrightness } from 'react-icons/md'
@@ -25,19 +25,19 @@ export default function AppSpeedDial({
   extraActions?: SpeedDialAction[]
   className?: string
 }) {
-  const kbdCtx = useHotkeysContext()
   const { themeMode, toggleTheme } = useTheme()
   return (
     <SpeedDial
       className={className}
-      showShortcuts={false}
+      movable={false}
       actions={[
-        { key: 'shortcuts', label: 'Keyboard shortcuts', icon: <MdKeyboard />, onClick: () => kbdCtx.openModal() },
+        { key: '_kbd_shortcuts', label: 'Keyboard shortcuts', icon: <MdKeyboard /> },
         {
           key: 'theme',
           label: `Theme: ${themeMode}`,
           icon: themeMode === 'dark' ? <MdDarkMode /> : themeMode === 'light' ? <MdLightMode /> : <MdSettingsBrightness />,
           onClick: toggleTheme,
+          keepOpen: true,
         },
         ...extraActions,
         { key: 'bluesky', label: 'Follow on Bluesky', icon: <SiBluesky />, href: 'https://bsky.app/profile/jct.rbw.sh' },
