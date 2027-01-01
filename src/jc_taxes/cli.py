@@ -16,6 +16,7 @@ from .bhi import bhi
 from .pilots import pilots
 from .r2 import r2
 from .stats import stats
+from .story import story
 from .aggregates import aggregates
 from .assessed import assessed
 from .bundle import bundle
@@ -49,6 +50,7 @@ main.add_command(bhi)
 main.add_command(pilots)
 main.add_command(r2)
 main.add_command(stats)
+main.add_command(story)
 main.add_command(aggregates)
 main.add_command(assessed)
 main.add_command(bundle)
